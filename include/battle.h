@@ -876,7 +876,8 @@ typedef struct BattleEffectSlot {
                                         its @c 0x2C halfword carries the flags. */
     /* 0x78 */ struct EffectAttachment *unk078;
     /* 0x7C */ u32 unk07C;         /**< Bit @c n set: mesh part @c n is drawn. */
-    /* 0x80 */ u8 pad080[0x9C - 0x80];
+    /* 0x80 */ u8 pad080[0x94 - 0x80];
+    /* 0x94 */ SVECTOR unk094;
 } BattleEffectSlot; /* 0x9C */
 
 /** @brief Per-entity battle records the effect overlays pose their models from. */

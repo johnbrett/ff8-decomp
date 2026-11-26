@@ -3,6 +3,34 @@
  * @brief Doomtrain Summon (Runaway Train)
  */
 #include "common.h"
+#include "battle.h"
+#include "effect/effect_191.h"
+
+typedef struct {
+    /** 0x00 */ u8 unk00;
+    /** 0x01 */ u8 pad01[0x18 - 0x01];
+} D_801A7818_Type_unk04_unk08;
+
+typedef struct {
+    /** 0x00 */ u8 pad00[0x8];
+    /** 0x08 */ D_801A7818_Type_unk04_unk08 *unk08;
+    /** 0x0C */ u8 pad0C[0x10 - 0x0C];
+    /** 0x10 */ u8 unk10;
+} D_801A7818_Type_unk04;
+
+typedef struct {
+    /** 0x00 */ u8 pad00[0x4];
+    /** 0x04 */ D_801A7818_Type_unk04 *unk04;
+} D_801A7818_Type;
+
+extern D_801A7818_Type *D_801A7818;
+
+static void func_80193AEC(void);
+static void func_80193B58(void);
+static void func_80193BC4(void);
+static void func_80193C7C(void);
+static void func_80193D14(void);
+static void func_80193DCC(void);
 
 INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80190000);
 
@@ -68,19 +96,74 @@ INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193A64);
 
 INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193AA8);
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193AEC);
+static void func_80193AEC(void) {
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193B58);
+    for (i = 0; i < D_801A8DF4; i++) {
+        D_800EF2D0[D_801A8DD8[i]].flags &= ~BATTLE_SLOT_FLAG_UNK04;
+    }
+}
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193BC4);
+static void func_80193B58(void) {
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193C7C);
+    for (i = 0; i < D_801A8DF4; i++) {
+        D_800EF2D0[D_801A8DD8[i]].flags |= BATTLE_SLOT_FLAG_UNK04;
+    }
+}
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193D14);
+static void func_80193BC4(void) {
+    s32 i;
+    s32 idx;
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193DCC);
+    for (i = 0; i < D_801A8DF4; i++) {
+        idx = D_801A8DD8[i];
+        D_800EF2D0[idx].pos = D_801A8878[idx];
+        D_800EF2D0[idx].unk094 = D_801A8C98[idx];
+    }
+}
 
-INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193E90);
+static void func_80193C7C(void) {
+    s32 i;
+    s32 idx;
+
+    for (i = 0; i < D_801A8DF4; i++) {
+        idx = D_801A8DD8[i];
+        D_801A8878[idx] = D_800EF2D0[idx].pos;
+        D_800EF2D0[idx].pos.vz -= 24000;
+    }
+}
+
+static void func_80193D14(void) {
+    s32 i;
+    s32 idx;
+
+    for (i = 0; i < D_801A8DF4; i++) {
+        idx = D_801A8DD8[i];
+        D_801A8878[idx] = D_800EF2D0[idx].pos;
+        D_801A8C98[idx] = D_800EF2D0[idx].unk094;
+    }
+}
+
+static void func_80193DCC(void) {
+    s32 i;
+    s32 idx;
+
+    for (i = 0; i < D_801A7818->unk04->unk10; i++) {
+        idx = D_801A7818->unk04->unk08[i].unk00;
+        D_800EF2D0[idx].unk094 = D_801A8C98[idx];
+    }
+}
+
+void func_80193E90(void) {
+    s32 i;
+    BattleEffectSlot *slot;
+
+    for (i = 0; i < D_801A7818->unk04->unk10; i++) {
+        slot = &D_800EF2D0[D_801A7818->unk04->unk08[i].unk00];
+        slot->unk094.vy = 0x100;
+    }
+}
 
 INCLUDE_ASM("asm/ovl/effect_191/nonmatchings/effect_191", func_80193F24);
 
