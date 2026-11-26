@@ -2,6 +2,7 @@
 #define BATTLE_BC_OBJECT11_H
 
 #include "common.h"
+#include "psxsdk/libgpu.h"
 
 /**
  * @file
@@ -10,6 +11,8 @@
 
 /** @brief Queue the TIM at @p tim for the renderer to upload. */
 void func_800BB084(u8 *tim);
+
+void func_800BB140(RECT *arg0, s16 arg1, s16 arg2);
 
 /**
  * @brief Link @p slot's posed model into an ordering table.
