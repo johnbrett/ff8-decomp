@@ -16,4 +16,6 @@ void func_800C5304(s32 a0, s32 a1);
 /** @brief Look up a word from the @c D_800E662C array. */
 s32 func_800C6B1C(s32 idx);
 
+void func_800C6DB4(s32 level, s32 colour);
+
 #endif /* BATTLE_BC_OBJECT14_H */

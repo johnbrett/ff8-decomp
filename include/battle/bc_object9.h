@@ -86,6 +86,8 @@ void *func_800B2A84(void *pool, void *task);
  */
 s32 func_800B2B68(void *pool);
 
+void func_800B2FF8(s32 a0, u8 *a1);
+
 /** @brief Take @p size bytes off the scratchpad stack. */
 void *func_800B3698(s32 size);
 /** @brief Give the last @p size bytes taken back to the scratchpad stack. */

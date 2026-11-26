@@ -21,7 +21,6 @@ void func_800C5338(s32);
 void sndEnableReverb(s32);
 void sndDisableReverb(s32);
 void func_8009B6B0(void);
-static void func_800C6DB4(s32 level, s32 colour);
 
 INCLUDE_ASM("asm/ovl/battle/nonmatchings/bc_object14", func_800C4A64);
 
@@ -287,7 +286,7 @@ void func_800C6D3C(s32 a0, s32 a1, s32 a2, s32 a3) {
  * @param level  How far each tint has come up; @ref func_800B9078 steps it.
  * @param colour The three colour bytes, written together as one word.
  */
-static void func_800C6DB4(s32 level, s32 colour) {
+void func_800C6DB4(s32 level, s32 colour) {
     s32 i = 0;
     BattleTint *base = D_800EF738;
     u32 *rgb = (u32 *)&base->r;
