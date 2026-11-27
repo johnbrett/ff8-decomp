@@ -1,6 +1,7 @@
 #ifndef BC_OBJECT9_H
 #define BC_OBJECT9_H
 
+#include "psxsdk/libgte.h"
 
 void* func_800B02AC(u8*);
 
