@@ -17,7 +17,7 @@ extern SVECTOR D_800C5D9C[2];
 
 
 
-static void func_800BEFEC(u8 *base);
+static void func_800BEFEC(D_800DCE78_Struct *base);
 
 
 /**
@@ -1197,27 +1197,18 @@ s32 func_800BEFC4(void) {
  * @c 0, @c -0x400, @c -0x800, @c -0xC00, @c -0x1000.
  *
  * @param base First record; the reset path passes @c D_800DCE78.
- * @note The record is still reached by raw offset rather than a struct, so the
- *       0x4C stride and the 0x38..0x48 field range are not yet named.
  */
-static void func_800BEFEC(u8 *base) {
-    s32 outer = 7;
-    s32 inner;
+static void func_800BEFEC(D_800DCE78_Struct *base) {
+    s32 i;
+    s32 j;
     s32 val;
-    s32 *ptr;
-    do {
-        inner = 4;
-        val = -0x1000;
-        ptr = (s32 *)(base + 0x10);
-        do {
-            *(s32 *)((u8 *)ptr + 0x38) = val;
+
+    for (i = 0; i < 8; i++, base++) {
+        for (j = 4, val = -0x1000; j >= 0; j--) {
+            base->unk38[j] = val;
             val += 0x400;
-            inner--;
-            ptr = (s32 *)((u8 *)ptr - 4);
-        } while (inner >= 0);
-        outer--;
-        base += 0x4C;
-    } while (outer >= 0);
+        }
+    }
 }
 
 INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object10", func_800BF024);

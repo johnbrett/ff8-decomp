@@ -16,13 +16,10 @@ typedef struct {
 #define FIRST_OBJ_ID   0x40 /* ids below this are skipped */
 #define OBJ_LIST_END   0xFF /* terminator id */
 
-extern u8             D_800DCE78[];
 extern s32            D_800C5DAC;
 extern LookupTarget  *D_800DDB00[];
 extern u8            *D_800C9E34;
 
-extern void func_800BAC84(u8 *p);
-extern s32  func_800BA870(u8 *p);
 extern void func_800BE578(SVECTOR *dir, SVECTOR *out);
 extern s32 func_800BEF6C(void);
 extern void func_8009C5FC(s32 *data);

@@ -20,6 +20,11 @@ typedef struct {
     s32 b;
 } U64;
 
+typedef struct {
+    /** 0x00 */ SVECTOR unk0[7];
+    /** 0x38 */ s32 unk38[5];
+} D_800DCE78_Struct;
+
 /**
  * @brief Second relocatable offset-table pointing at template strings.
  *
@@ -69,13 +74,16 @@ extern s32             D_800DD698;
 extern s32             D_800DD69C;
 extern s32             D_800C971C;
 
+extern D_800DCE78_Struct D_800DCE78[];
+
+extern s32 func_800BA870(D_800DCE78_Struct *arg0);
+extern void func_800BAC84(D_800DCE78_Struct *arg0);
 extern s32 func_800BC218(s32, VECTOR *, SVECTOR *);
 
 /* Per-scene angle bias applied to a placed sprite fan. */
 extern s32 func_800BC5E0(s32 ctx);
 extern u8 *func_800BC744(u8 *dst, s32 idx);
 extern s32 func_800BD040(s32 unused);
-extern void func_800BFFEC(void);
 extern void func_800C2C00(s32 a, s32 b, s32 c, s32 d, s32 e, U64 *f, s32 g, U64 *h);
 extern u8 *func_800BC8D8(u8 *buf, s32 magicId);
 extern u8 *func_800BC974(u8 *buf, s32 id);
