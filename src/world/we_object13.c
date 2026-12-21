@@ -43,7 +43,7 @@ void func_800C40F8(void) {
  */
 void func_800C4130(u8 event, void *ctx) {
     if (event == 1) {
-        StreamState *s = &D_800E3E70;
+        volatile StreamState *s = &D_800E3E70;
         u8 header[0x10];
 
         if (s->remaining > 0) {
@@ -191,30 +191,29 @@ INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object13", func_800C4480);
  * @retval  1   Streaming, current buffer slot still active.
  * @retval  0   Idle, or current buffer slot drained.
  * @retval -1   Error / reset state, or @c status changed mid-wait.
- *
- * @verbatim
- * s32 func_800C4558(s32 nowait) {
- *     StreamState *s = &D_800E3E70;
- *     s32 status = s->status;
- *
- *     if (status != 1) {
- *         if (status < 2)  return 0;
- *         if (status == 2) return -1;
- *         return 0;
- *     }
- *     if (nowait != 0) {
- *         if (s->buffers[s->bufIdx] == NULL) return 0;
- *         return 1;
- *     }
- *     if (s->buffers[s->bufIdx] == NULL) return 0;
- *     while (s->status == 1) {
- *         if (s->buffers[s->bufIdx] == NULL) return 0;
- *     }
- *     return -1;
- * }
- * @endverbatim
  */
-INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object13", func_800C4558);
+s32 func_800C4558(s32 mode, s32 *out) {
+    switch (D_800E3E70.status) {
+    case 0:
+        return 0;
+    case 1:
+        if (mode != 0) {
+            if (D_800E3E70.buffers[D_800E3E70.bufIdx] != NULL) {
+                return 1;
+            }
+            break;
+        }
+        while (D_800E3E70.buffers[D_800E3E70.bufIdx] != NULL) {
+            if (D_800E3E70.status != 1) {
+                return -1;
+            }
+        }
+        return 0;
+    case 2:
+        return -1;
+    }
+    return 0;
+}
 
 /** Exchanges the callback pointer, returning the previous value.
  * @param newVal New callback value to store.

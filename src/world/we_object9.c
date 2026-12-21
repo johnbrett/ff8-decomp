@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psxsdk/inline_c.h"
 #include "psxsdk/libc.h"
 #include "gamestate.h"
 #include "world.h"
@@ -8,6 +9,7 @@
 #include "world/we_object3.h"
 #include "world/we_object1.h"
 #include "world/we_object6.h"
+#include "world/we_object11.h"
 
 
 
@@ -16,7 +18,99 @@
 
 INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object9", func_800BA870);
 
-INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object9", func_800BAC84);
+void func_800BAC84(D_800DCE78_Struct *arg0) {
+    SVECTOR base;
+    SVECTOR mid;
+    SVECTOR rot;
+    SVECTOR v;
+    VECTOR out;
+    SVECTOR d1;
+    SVECTOR d2;
+    MATRIX m;
+    SVECTOR tmp;
+    SVECTOR p;
+    SVECTOR q;
+    SVECTOR r;
+    s32 i;
+    s32 j;
+    s32 tx;
+    s32 ty;
+    s32 tz;
+
+    memset(&rot, 0, sizeof(rot));
+    memset(&v, 0, sizeof(v));
+    base = D_800DBFB8[D_800C5C18].unk1C;
+    base.vy -= 200;
+    for (i = 0; i < 8; i++, arg0++) {
+        rot.vy = i * 512 + func_8009CC3C();
+        arg0->unk0[6] = base;
+        arg0->unk0[6].vx += func_8009CC3C() >> 3;
+        arg0->unk0[6].vy += func_8009CC3C() >> 3;
+        arg0->unk0[6].vz += func_8009CC3C() >> 3;
+        v.vz = (func_8009CC3C() >> 2) + 100;
+        RotMatrix(&rot, &m);
+        gte_SetRotMatrix(&m);
+        tx = base.vx;
+        ty = base.vy;
+        tz = base.vz;
+        gte_ldtr(tx, ty, tz);
+        gte_ldv0(&v);
+        gte_rt();
+        gte_stlvnl(&out);
+        arg0->unk0[0].vx = out.vx;
+        arg0->unk0[0].vy = out.vy;
+        arg0->unk0[0].vz = out.vz;
+        arg0->unk0[0].vy += 200;
+        v.vz += func_8009CC3C() - 50;
+        gte_ldv0(&v);
+        gte_rt();
+        gte_stlvnl(&out);
+        mid.vx = out.vx;
+        mid.vy = out.vy;
+        mid.vz = out.vz;
+        mid.vy -= 512;
+        d1.vx = mid.vx - arg0->unk0[0].vx;
+        d1.vy = mid.vy - arg0->unk0[0].vy;
+        d1.vz = mid.vz - arg0->unk0[0].vz;
+        d1.vx >>= 2;
+        d1.vy >>= 2;
+        d1.vz >>= 2;
+        d2.vx = base.vx - mid.vx;
+        d2.vy = base.vy - mid.vy;
+        d2.vz = base.vz - mid.vz;
+        d2.vx >>= 2;
+        d2.vy >>= 2;
+        d2.vz >>= 2;
+        for (j = 0; j < 5; j++) {
+            tmp = d1;
+            tmp.vx *= j;
+            tmp.vy *= j;
+            tmp.vz *= j;
+            p.vx = arg0->unk0[0].vx + tmp.vx;
+            p.vy = arg0->unk0[0].vy + tmp.vy;
+            p.vz = arg0->unk0[0].vz + tmp.vz;
+            tmp = d2;
+            tmp.vx *= j;
+            tmp.vy *= j;
+            tmp.vz *= j;
+            q.vx = mid.vx + tmp.vx;
+            q.vy = mid.vy + tmp.vy;
+            q.vz = mid.vz + tmp.vz;
+            r.vx = q.vx - p.vx;
+            r.vy = q.vy - p.vy;
+            r.vz = q.vz - p.vz;
+            r.vx >>= 2;
+            r.vy >>= 2;
+            r.vz >>= 2;
+            r.vx *= j;
+            r.vy *= j;
+            r.vz *= j;
+            (arg0->unk0 + j + 1)->vx = p.vx + r.vx;
+            (arg0->unk0 + j + 1)->vy = p.vy + r.vy;
+            (arg0->unk0 + j + 1)->vz = p.vz + r.vz;
+        }
+    }
+}
 
 /*
  * func_800BB150: message dispatch with counter + template expansion.

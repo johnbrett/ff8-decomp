@@ -28,7 +28,7 @@ typedef struct StreamState {
     volatile u8 status;          /* 0x25: status flag (0 idle, 2 error/done) */
 } StreamState;
 
-extern StreamState D_800E3E70;
+extern volatile StreamState D_800E3E70;
 extern void (*D_800E3E60)(s32, void *);
 extern u8   D_800987C0;
 

@@ -20,6 +20,11 @@ typedef struct {
     s32 b;
 } U64;
 
+typedef struct {
+    /** 0x00 */ SVECTOR unk0[7];
+    /** 0x38 */ s32 unk38[5];
+} D_800DCE78_Struct;
+
 /**
  * @brief Second relocatable offset-table pointing at template strings.
  *
@@ -69,6 +74,10 @@ extern s32             D_800DD698;
 extern s32             D_800DD69C;
 extern s32             D_800C971C;
 
+extern D_800DCE78_Struct D_800DCE78[];
+
+extern s32 func_800BA870(D_800DCE78_Struct *arg0);
+extern void func_800BAC84(D_800DCE78_Struct *arg0);
 extern s32 func_800BC218(s32 modelId, VECTOR *, SVECTOR *);
 extern void func_800BC44C(void);
 extern s32 func_800BC46C(u16 *out);
@@ -92,7 +101,6 @@ extern void func_800BB4E8(void);
 extern void func_800BC51C(VECTOR *src, VECTOR *dst);
 
 extern void func_800BC544(VECTOR *src, VECTOR *dst);
-extern s32 func_800BD09C(SlotEntry *slot, s32 arg1, WorldBlockPolygon *poly, s32 worldAngle);
 extern void func_800BD22C(VECTOR *src, SVECTOR *rot, s32 vehicleId, s32 cmd2);
 extern s32 func_800BD640(u8 kind, ActorRecord *t);
 
