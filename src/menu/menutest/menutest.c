@@ -1,4 +1,9 @@
 #include "common.h"
+#include "game.h"
+#include "numstr.h"
+#include "ui/font.h"
+#include "ui/text.h"
+#include "menumain3.h"
 #include "memlayout.h"
 #include "menu.h"
 #include "menumain.h"
@@ -65,8 +70,8 @@ typedef struct {
 
 extern s16 g_testChoiceCount;
 extern u8 g_testAnswer;
-extern s32 D_801E7ACC[2];
-extern u8 D_801E7ADC;
+extern s32 D_801E7ACC[3];
+extern u8 D_801E7ADC[];
 extern u8 g_testQuestionText[];
 extern u8 g_testHeaderText[];
 extern TestChoiceMark g_testChoiceMarks[];
@@ -122,12 +127,12 @@ void func_801E58B8(void) {
 
     v0 = func_801F7A54();
     if (v0 == 0x1F) {
-        CopyString(&D_801E7ADC, func_801F6AFC(0x39));
+        CopyString(D_801E7ADC, func_801F6AFC(0x39));
         return;
     }
     v0 = func_801F7A54();
-    intToDecStringShort(v0, (s32)p, 1);
-    replaceLeadingZeros((s32)p, 4, 1, 0x10);
+    intToDecStringShort(v0, p, 1);
+    replaceLeadingZeros(p, 4, 1, 0x10);
     if (*p == 0x10) {
         s32 c = 0x10;
         do {
@@ -138,30 +143,138 @@ void func_801E58B8(void) {
         u8 *q = p;
         if (*p != 0) {
             do {
-                v0 = getMenuString(0xB);
-                v0 = *(u8 *)(v0 + 1) + 0xFF;
+                v0 = getMenuString(0xB)[1] + 0xFF;
                 *q += v0;
                 q++;
             } while (*q != 0);
         }
     }
-    CopyString(&D_801E7ADC, p);
+    CopyString(D_801E7ADC, p);
 }
 
-/**
- * Text/string parser that processes encoded character data into display buffers.
- * Redirects GP to PS1 scratchpad (0x1F800300) for fast temporary storage,
- * then iterates over encoded input, handling control codes (0x00=end, 0x01=end,
- * 0x02=reset, 0x07=end, 0x0A=special decode, 0x0B=new line), character decoding
- * via intToDecStringShort/replaceLeadingZeros, and glyph width accumulation via getNibbleValue.
- * @param a0 Pointer to encoded input string
- * @param a1 Output text buffer
- * @param a2 Output glyph position buffer (8 bytes per entry)
- * @return Number of lines processed (via $fp counter)
- * @note Handwritten assembly. Uses `addi $gp` (opcode 0x08, traps on overflow)
- *       for GP scratchpad redirection — the C compiler only emits `addiu`.
- */
-INCLUDE_ASM("asm/ovl/menutest/nonmatchings/menutest", func_801E59B4);
+static s32 func_801E59B4(u8 *arg0, u8 *arg1, TestChoiceMark *arg2) {
+    s32 ch;
+    u8 *name;
+    u8 *pName;
+    u8 *tempGp;
+    u8 *buf;
+    u8 *savedGp;
+    s32 ret;
+    u8 *pos;
+    u8 buffer[64];
+    s32 count;
+    s32 x;
+    s32 y;
+
+    y = x = count = 0;
+
+    GP_SAVE_SCRATCH(tempGp);
+    savedGp = tempGp;
+    GP_ALLOC(buf, 128);
+
+    if (arg0 != NULL) {
+        while (1) {
+            if (arg0 == NULL) {
+                break;
+            }
+
+            decodeMessage(arg0, buf, -1);
+            arg0 = nextMessageLine(arg0);
+            pos = buf;
+
+            while (1) {
+                ch = *pos++;
+
+                if (ch == 1 || ch == 7 || ch == 0) {
+                    goto end;
+                }
+
+                if (ch == 10) {
+                    ch = *pos++;
+                    name = buffer;
+                    switch (ch) {
+                    case 0x21:
+                        intToDecStringShort(D_801E7ACC[2], name, 1);
+                        break;
+                    case 0x22:
+                        intToDecStringShort(D_801E7ACC[1], name, 1);
+                        break;
+                    case 0x26:
+                        name = D_801E7ADC;
+                        goto copy;
+                    case 0x20:
+                        intToDecStringShort(D_801E7ACC[0], name, 1);
+                        break;
+                    }
+                    replaceLeadingZeros(name, 4, 1, 16);
+                    while (*name == 16) {
+                        name++;
+                    }
+                    for (pName = name; *pName != 0; pName++) {
+                        u8 tmp = getMenuString(11)[1] + 255;
+
+                        *pName += tmp;
+                    }
+copy:
+                    while (*name != 0) {
+                        *arg1++ = *name++;
+                    }
+                    continue;
+                }
+
+                if (ch == 11) {
+                    s32 tmp = *pos++;
+
+                    count++;
+                    arg2->x = x;
+                    arg2->y = y;
+                    arg2->choice = tmp - 0x20;
+                    arg2++;
+                    continue;
+                }
+
+                *arg1++ = ch;
+                if (ch >= 25) {
+                    s32 val;
+
+                    if (ch >= 32) {
+                        val = ch - 32;
+                    } else if (ch < 28) {
+                        val = ch * 224;
+                        *arg1++ = *pos;
+                        val += *pos++;
+                        val -= 5408;
+                    } else {
+                        val = ch * 224;
+                        *arg1++ = *pos;
+                        val += *pos++;
+                        val -= 6304;
+                        val |= 1024;
+                    }
+                    x += getNibbleValue(val);
+                } else if (ch == 2) {
+                    x = 0;
+                    y += 16;
+                    break;
+                } else if (ch < 16) {
+                    *arg1++ = *pos;
+                    if (ch == 5) {
+                        ch = *pos++;
+                        x += getIconWidth(func_8002C734(ch));
+                        x++;
+                    } else {
+                        pos++;
+                    }
+                }
+            }
+        }
+    }
+end:
+    *arg1 = 0;
+    GP_FREE(128);
+    GP_RESTORE_RET(savedGp, ret);
+    return count;
+}
 
 /**
  * @brief Lay out question @p index of a level's @p table: its answer goes to
