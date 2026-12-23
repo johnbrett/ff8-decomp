@@ -1,9 +1,12 @@
 #include "common.h"
 #include "game.h"
 #include "numstr.h"
+#include "ui/dialog.h"
 #include "ui/font.h"
 #include "ui/text.h"
 #include "menumain3.h"
+#include "overlay.h"
+#include "snd_sfx.h"
 #include "memlayout.h"
 #include "menu.h"
 #include "menumain.h"
@@ -21,7 +24,7 @@
  * tick/draw callbacks).
  */
 typedef struct {
-    /* 0x00 */ u8 pad00[0x10];
+    /** 0x00 */ s32 pad00[4];
     /* 0x10 */ u16 state;
     /* 0x12 */ u8 pad12[0xE];
     /* 0x20 */ u8 *text;         /**< Text drawn centred in the bottom panel. */
@@ -82,7 +85,7 @@ extern u8 D_801E69B8[];
 #define CalcCenter(maxW, tw, w) \
     do { (maxW) = (w); (tw) = ((maxW) - (tw)) / 2; break; } while (1)
 
-void func_801E5D74(TestMenuState *state);
+static void func_801E5D74(TestMenuState *state);
 
 /** @brief Look up string @p a0 in menu text category 0xD. */
 u8 *func_801E5800(s32 a0) {
@@ -280,14 +283,19 @@ end:
  * @brief Lay out question @p index of a level's @p table: its answer goes to
  *        g_testAnswer, its text to g_testQuestionText, its choice markers to
  *        g_testChoiceMarks and their count to g_testChoiceCount.
- * @param table The level's questions.
  * @param index Question to lay out.
  */
-void func_801E5D18(TestQuestionTable *table, s32 index) {
-    TestQuestion *question = (TestQuestion *)((u8 *)table + table->offsets[index]);
+void func_801E5D18(s32 arg0, s32 index) {
+    union {
+        /** 0x00 */ s32 unk0;
+        /** 0x00 */ TestQuestionTable *table;
+        /** 0x00 */ TestQuestion *question;
+    } unk;
 
-    g_testAnswer = question->answer;
-    g_testChoiceCount = func_801E59B4(question->text, g_testQuestionText, g_testChoiceMarks);
+    unk.unk0 = arg0;
+    unk.unk0 += unk.table->offsets[index];
+    g_testAnswer = unk.question->answer;
+    g_testChoiceCount = func_801E59B4(unk.question->text, g_testQuestionText, g_testChoiceMarks);
 }
 
 /**
@@ -303,7 +311,258 @@ void func_801E5D18(TestQuestionTable *table, s32 index) {
  * func_801E58B8, func_801F6800.
  * @param state Test menu state (s1 = state, s2 = &state->state, s3/s0 from g_menuDisplayCfg)
  */
-INCLUDE_ASM("asm/ovl/menutest/nonmatchings/menutest", func_801E5D74);
+static void func_801E5D74(TestMenuState *state) {
+    u16 *statePtr = &state->state;
+    u16 repeat = g_menuDisplayCfg.inputRepeat;
+    u16 input = g_menuDisplayCfg.inputNew;
+    u16 next = *statePtr;
+    s32 index;
+
+restart:
+    switch (next) {
+    case 0:
+        *statePtr = 1;
+        break;
+    case 1:
+        if (pollCdReadStatus() == 0) {
+            *statePtr = 2;
+        }
+        break;
+    case 2:
+        if (state->levelPicked == 1) {
+            next = 17;
+        } else if (state->level >= TEST_LEVEL_COUNT) {
+            next = 3;
+        } else if (func_801F7A54() == 0x1F) {
+            next = 9;
+        } else if (D_801FABD4 < state->level + 1) {
+            next = 6;
+        } else {
+            next = 14;
+        }
+        goto restart;
+    case 3:
+        state->text = func_801E5800(0x21);
+        func_801E5D18(MENU_IMAGE_ADDR, 5);
+        state->choice = 0;
+        *statePtr = 4;
+        break;
+    case 4:
+        state->intensity += 0x100;
+        if (state->intensity >= 0x1000) {
+            state->intensity = 0x1000;
+            *statePtr = 5;
+        }
+        func_801E582C(1, state);
+        break;
+    case 6:
+        D_801E7ACC[0] = D_801FABD4;
+        D_801E7ACC[1] = state->level;
+        state->text = func_801E5800(0x21);
+        func_801E5D18(MENU_IMAGE_ADDR, 10);
+        state->choice = 0;
+        *statePtr = 7;
+        break;
+    case 7:
+        state->intensity += 0x100;
+        if (state->intensity >= 0x1000) {
+            state->intensity = 0x1000;
+            *statePtr = 8;
+        }
+        func_801E582C(1, state);
+        break;
+    case 9:
+        func_801E58B8();
+        func_801E5D18(MENU_IMAGE_ADDR, 6);
+        state->choice = 1;
+        *statePtr = 10;
+        break;
+    case 10:
+        state->intensity += 0x100;
+        if (state->intensity >= 0x1000) {
+            state->intensity = 0x1000;
+            *statePtr = 11;
+        }
+        func_801E582C(1, state);
+        break;
+    case 11:
+        state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
+        func_801E582C(1, state);
+        if (input & 0x40) {
+            sendSpuCommand(2);
+            if (state->choice == 0) {
+                *statePtr = 12;
+            } else {
+                *statePtr = 24;
+            }
+        }
+        if (input & 0x10) {
+            sendSpuCommand(3);
+            *statePtr = 24;
+        }
+        break;
+    case 12:
+        func_801E5D18(MENU_IMAGE_ADDR, 7);
+        state->choice = 0;
+        *statePtr = 13;
+        break;
+    case 13:
+        state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
+        func_801E582C(1, state);
+        if (input & 0x40) {
+            sendSpuCommand(2);
+            if (state->choice == 0) {
+                *statePtr = 24;
+            } else {
+                *statePtr = 14;
+            }
+        }
+        if (input & 0x10) {
+            sendSpuCommand(3);
+            *statePtr = 24;
+        }
+        break;
+    case 14:
+        state->choice = 0;
+        D_801E7ACC[0] = state->level;
+        D_801E7ACC[1] = state->level + 1;
+        func_801E5D18(MENU_IMAGE_ADDR, state->level != 0);
+        *statePtr = 15;
+        break;
+    case 15:
+        state->intensity += 0x100;
+        if (state->intensity >= 0x1000) {
+            state->intensity = 0x1000;
+            *statePtr = 16;
+        }
+        func_801E582C(1, state);
+        break;
+    case 16:
+        state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
+        func_801E582C(1, state);
+        if (input & 0x40) {
+            sendSpuCommand(2);
+            if (state->choice != 0) {
+                *statePtr = 24;
+            } else {
+                D_801E7ACC[0] = state->level + 1;
+                func_801E59B4(func_801E5800(0x13), g_testHeaderText, g_testChoiceMarks);
+                *statePtr = 18;
+            }
+        }
+        if (input & 0x10) {
+            sendSpuCommand(3);
+            *statePtr = 24;
+        }
+        break;
+    case 17:
+        D_801E7ACC[0] = state->level;
+        D_801E7ACC[1] = state->level + 1;
+        state->intensity += 0x100;
+        state->choice = 0;
+        if (state->intensity >= 0x1000) {
+            state->intensity = 0x1000;
+            *statePtr = 18;
+        }
+        break;
+    case 18:
+        state->choice = 0;
+        state->text = func_801E5800(0x1B);
+        func_801E5D18(MENU_SUBOVERLAY_ADDR, state->unk2E);
+        state->scroll = 0;
+        *statePtr = 19;
+        func_801E582C(1, state);
+        break;
+    case 19:
+        state->scroll -= 0x200;
+        if (state->scroll <= 0 || repeat != 0) {
+            state->scroll = 0;
+            func_801E582C(1, state);
+            next = *statePtr = 20;
+            goto restart;
+        }
+        func_801E582C(1, state);
+        break;
+    case 20:
+        *statePtr = 21;
+    case 21:
+        state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
+        func_801E582C(1, state);
+        if (input & 0x40) {
+            sendSpuCommand(2);
+            if (state->choice == g_testAnswer) {
+                state->score++;
+            }
+            state->unk2E++;
+            if (state->unk2E >= 10) {
+                *statePtr = 22;
+            } else {
+                *statePtr = 18;
+            }
+        }
+        break;
+    case 22:
+        state->choice = 0;
+        state->text = func_801E5800(0x21);
+        if (state->score == 10) {
+            D_801E7ACC[0] = state->level + 1;
+            playSoundEffect(0x16);
+            playSoundEffect(0x17);
+            playSoundEffect(0x18);
+            if (state->levelPicked == 0) {
+                g_gameState.mainData.tutoEntryCount++;
+                if (func_801F7A54() != 0x1F) {
+                    index = 2;
+                    func_801F7AD4(func_801F7A54() + 1);
+                } else {
+                    index = 3;
+                }
+                func_801E58B8();
+            } else {
+                index = 8;
+            }
+        } else {
+            sendSpuCommand(5);
+            D_801E7ACC[0] = state->score * 10;
+            index = state->levelPicked ? 9 : 4;
+        }
+        func_801E5D18(MENU_IMAGE_ADDR, index);
+        func_801E582C(1, state);
+        *statePtr = 23;
+        break;
+    case 5:
+    case 8:
+    case 23:
+        func_801E582C(1, state);
+        if (input & 0x40) {
+            sendSpuCommand(2);
+            *statePtr = 24;
+        }
+        break;
+    case 24:
+        *statePtr = 25;
+    case 25:
+        state->intensity -= 0x100;
+        if (state->intensity <= 0) {
+            state->intensity = 0;
+            *statePtr = 26;
+        }
+        func_801E582C(1, state);
+        break;
+    case 26:
+        if (pollCdReadStatus() == 0) {
+            *statePtr = 27;
+        }
+        break;
+    case 27:
+        func_801F18FC(state->pad00);
+        func_801F0BB0();
+        break;
+    }
+    func_801F1DB0(state->intensity);
+    setTextBrightness(state->intensity);
+    func_801F0948(state->intensity);
+}
 
 /**
  * Sets up a GPU frame with centered text display for the header area.
