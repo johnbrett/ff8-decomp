@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cd.h"
 #include "game.h"
 #include "numstr.h"
 #include "ui/dialog.h"
@@ -14,6 +15,7 @@
 #include "menumain2b.h"
 #include "menutest.h"
 #include "gamestate.h"
+#include "psxsdk/libetc.h"
 #include "psxsdk/libgte.h"
 #include "ui/display.h"
 
@@ -173,7 +175,7 @@ static s32 func_801E59B4(u8 *arg0, u8 *arg1, TestChoiceMark *arg2) {
 
     GP_SAVE_SCRATCH(tempGp);
     savedGp = tempGp;
-    GP_ALLOC(buf, 128);
+    GP_ALLOC(buf, DIALOG_MSG_BUF_SIZE);
 
     if (arg0 != NULL) {
         while (1) {
@@ -188,7 +190,7 @@ static s32 func_801E59B4(u8 *arg0, u8 *arg1, TestChoiceMark *arg2) {
             while (1) {
                 ch = *pos++;
 
-                if (ch == 1 || ch == 7 || ch == 0) {
+                if (ch == MSG_NEW_PAGE || ch == MSG_NEW_PAGE_MARKED || ch == MSG_END) {
                     goto end;
                 }
 
@@ -213,13 +215,13 @@ static s32 func_801E59B4(u8 *arg0, u8 *arg1, TestChoiceMark *arg2) {
                     while (*name == 16) {
                         name++;
                     }
-                    for (pName = name; *pName != 0; pName++) {
+                    for (pName = name; *pName != MSG_END; pName++) {
                         u8 tmp = getMenuString(11)[1] + 255;
 
                         *pName += tmp;
                     }
 copy:
-                    while (*name != 0) {
+                    while (*name != MSG_END) {
                         *arg1++ = *name++;
                     }
                     continue;
@@ -255,13 +257,13 @@ copy:
                         val |= 1024;
                     }
                     x += getNibbleValue(val);
-                } else if (ch == 2) {
+                } else if (ch == MSG_NEWLINE) {
                     x = 0;
-                    y += 16;
+                    y += DIALOG_LINE_HEIGHT;
                     break;
                 } else if (ch < 16) {
                     *arg1++ = *pos;
-                    if (ch == 5) {
+                    if (ch == MSG_CMD_ICON) {
                         ch = *pos++;
                         x += getIconWidth(func_8002C734(ch));
                         x++;
@@ -273,8 +275,8 @@ copy:
         }
     }
 end:
-    *arg1 = 0;
-    GP_FREE(128);
+    *arg1 = MSG_END;
+    GP_FREE(DIALOG_MSG_BUF_SIZE);
     GP_RESTORE_RET(savedGp, ret);
     return count;
 }
@@ -324,7 +326,7 @@ restart:
         *statePtr = 1;
         break;
     case 1:
-        if (pollCdReadStatus() == 0) {
+        if (pollCdReadStatus() == CD_READ_IDLE) {
             *statePtr = 2;
         }
         break;
@@ -349,8 +351,8 @@ restart:
         break;
     case 4:
         state->intensity += 0x100;
-        if (state->intensity >= 0x1000) {
-            state->intensity = 0x1000;
+        if (state->intensity >= BRIGHTNESS_NORMAL) {
+            state->intensity = BRIGHTNESS_NORMAL;
             *statePtr = 5;
         }
         func_801E582C(1, state);
@@ -365,8 +367,8 @@ restart:
         break;
     case 7:
         state->intensity += 0x100;
-        if (state->intensity >= 0x1000) {
-            state->intensity = 0x1000;
+        if (state->intensity >= BRIGHTNESS_NORMAL) {
+            state->intensity = BRIGHTNESS_NORMAL;
             *statePtr = 8;
         }
         func_801E582C(1, state);
@@ -379,8 +381,8 @@ restart:
         break;
     case 10:
         state->intensity += 0x100;
-        if (state->intensity >= 0x1000) {
-            state->intensity = 0x1000;
+        if (state->intensity >= BRIGHTNESS_NORMAL) {
+            state->intensity = BRIGHTNESS_NORMAL;
             *statePtr = 11;
         }
         func_801E582C(1, state);
@@ -388,7 +390,7 @@ restart:
     case 11:
         state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
         func_801E582C(1, state);
-        if (input & 0x40) {
+        if (input & PADRdown) {
             sendSpuCommand(2);
             if (state->choice == 0) {
                 *statePtr = 12;
@@ -396,7 +398,7 @@ restart:
                 *statePtr = 24;
             }
         }
-        if (input & 0x10) {
+        if (input & PADRup) {
             sendSpuCommand(3);
             *statePtr = 24;
         }
@@ -409,7 +411,7 @@ restart:
     case 13:
         state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
         func_801E582C(1, state);
-        if (input & 0x40) {
+        if (input & PADRdown) {
             sendSpuCommand(2);
             if (state->choice == 0) {
                 *statePtr = 24;
@@ -417,7 +419,7 @@ restart:
                 *statePtr = 14;
             }
         }
-        if (input & 0x10) {
+        if (input & PADRup) {
             sendSpuCommand(3);
             *statePtr = 24;
         }
@@ -431,8 +433,8 @@ restart:
         break;
     case 15:
         state->intensity += 0x100;
-        if (state->intensity >= 0x1000) {
-            state->intensity = 0x1000;
+        if (state->intensity >= BRIGHTNESS_NORMAL) {
+            state->intensity = BRIGHTNESS_NORMAL;
             *statePtr = 16;
         }
         func_801E582C(1, state);
@@ -440,7 +442,7 @@ restart:
     case 16:
         state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
         func_801E582C(1, state);
-        if (input & 0x40) {
+        if (input & PADRdown) {
             sendSpuCommand(2);
             if (state->choice != 0) {
                 *statePtr = 24;
@@ -450,7 +452,7 @@ restart:
                 *statePtr = 18;
             }
         }
-        if (input & 0x10) {
+        if (input & PADRup) {
             sendSpuCommand(3);
             *statePtr = 24;
         }
@@ -460,8 +462,8 @@ restart:
         D_801E7ACC[1] = state->level + 1;
         state->intensity += 0x100;
         state->choice = 0;
-        if (state->intensity >= 0x1000) {
-            state->intensity = 0x1000;
+        if (state->intensity >= BRIGHTNESS_NORMAL) {
+            state->intensity = BRIGHTNESS_NORMAL;
             *statePtr = 18;
         }
         break;
@@ -488,7 +490,7 @@ restart:
     case 21:
         state->choice = func_801F6800(repeat, g_testChoiceCount, state->choice);
         func_801E582C(1, state);
-        if (input & 0x40) {
+        if (input & PADRdown) {
             sendSpuCommand(2);
             if (state->choice == g_testAnswer) {
                 state->score++;
@@ -534,7 +536,7 @@ restart:
     case 8:
     case 23:
         func_801E582C(1, state);
-        if (input & 0x40) {
+        if (input & PADRdown) {
             sendSpuCommand(2);
             *statePtr = 24;
         }
@@ -550,7 +552,7 @@ restart:
         func_801E582C(1, state);
         break;
     case 26:
-        if (pollCdReadStatus() == 0) {
+        if (pollCdReadStatus() == CD_READ_IDLE) {
             *statePtr = 27;
         }
         break;
