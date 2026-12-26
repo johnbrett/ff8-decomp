@@ -1,6 +1,7 @@
 #include "battle_results/number.h"
 #include "snd_sfx.h"
 #include "ui/display.h"
+#include "menu_tint.h"
 #include "character.h"
 #include "common.h"
 #include "game.h"
@@ -14,6 +15,7 @@
 #include "card.h"
 #include "menumgc.h"
 #include "numstr.h"
+#include "render.h"
 #include "psxsdk/libetc.h"
 #include "status.h"
 #include "ui/icon.h"
@@ -33,8 +35,10 @@ s32 func_801E6058(s32 charIdx, s32 spellId);
 s32 func_801E626C(s32 charA, s32 charB, s32 slotA, s32 slotB);
 s32 func_801E64FC(s32 charIdx, s32 order);
 void func_801E66C0(MagicMenuCtx *ctx);
-void func_801E6810(MagicMenuCtx *ctx, s32 a1, s32 row);
-void func_801E6858(MagicMenuCtx *ctx, s32 a1, s32 row);
+static void *func_801EAF50(MagicMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4);
+static void *func_801EBA68(MagicMenuCtx *arg0, u32 *arg1, void *arg2, s32 arg3, s32 arg4);
+static void func_801E6810(MagicMenuCtx *ctx, s32 a1, s32 row);
+static void func_801E6858(MagicMenuCtx *ctx, s32 a1, s32 row);
 void func_801E6940(MagicMenuCtx *ctx, s32 a1, s32 row);
 static s32 func_801E6B8C(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 s32 func_801E6CCC(s32 arg0);
@@ -355,9 +359,128 @@ static s32 func_801E5F5C(s32 charIdx, s32 spellId) {
     return newHp < hp;
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6058);
+s32 func_801E6058(s32 arg0, s32 arg1) {
+    BattleCharData stats;
+    MagicSlot *magic;
+    s32 hp = g_gameState.chars[arg0].currentHp;
+    s32 spellId;
+    u32 usedMask;
+    s32 qty;
+    s32 slot;
+    s32 moved;
+    s32 have;
+    s32 newHp;
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E626C);
+    func_801F7B10(arg0);
+    func_801F7B10(arg1);
+    spellId = g_gameState.chars[arg0].junctions[JUNCTION_HP];
+    if (spellId == MAGIC_NONE) {
+        return 0;
+    }
+    magic = g_gameState.chars[arg1].magic;
+    usedMask = 0;
+    for (i = 0; i < MAGIC_SLOT_COUNT; i++, magic++) {
+        s32 id = magic->magicId;
+        s32 count = magic->quantity;
+
+        if (id == spellId) {
+            if (count == 100) {
+                return 0;
+            }
+        } else if (id != MAGIC_NONE) {
+            usedMask |= 1U << i;
+        }
+    }
+    if (usedMask == 0xFFFFFFFF) {
+        return 0;
+    }
+    qty = func_801E5CAC(arg0, spellId);
+    if (qty == 0) {
+        return 0;
+    }
+    slot = func_801E5C00(arg0, spellId);
+    have = func_801E5CAC(arg1, spellId);
+    if (have != 0) {
+        moved = 100 - have;
+        if (qty < moved) {
+            moved = qty;
+        }
+    } else {
+        moved = 0;
+        for (i = 0; i < MAGIC_SLOT_COUNT; i++) {
+            if (g_gameState.chars[arg1].magic[i].magicId == MAGIC_NONE) {
+                moved = qty;
+            }
+        }
+    }
+    g_gameState.chars[arg0].magic[slot].quantity -= moved;
+    func_801F537C(arg0, &stats);
+    newHp = stats.currentHp;
+    g_gameState.chars[arg0].magic[slot].magicId = spellId;
+    g_gameState.chars[arg0].magic[slot].quantity = qty;
+    g_gameState.chars[arg0].junctions[JUNCTION_HP] = spellId;
+    g_gameState.chars[arg0].currentHp = hp;
+    func_801F5400(arg0);
+    return newHp < hp;
+}
+
+s32 func_801E626C(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+    s32 qtyA;
+    s32 qtyB;
+    s32 junctionA;
+    s32 junctionB;
+    s32 hpA;
+    s32 hpB;
+    s32 spellA;
+    s32 spellB;
+    s32 qty;
+
+    hpA = g_gameState.chars[arg0].currentHp;
+    qtyA = g_gameState.chars[arg0].magic[arg2].quantity;
+    spellA = g_gameState.chars[arg0].magic[arg2].magicId;
+    hpB = g_gameState.chars[arg1].currentHp;
+    qtyB = g_gameState.chars[arg1].magic[arg3].quantity;
+    spellB = g_gameState.chars[arg1].magic[arg3].magicId;
+    junctionA = func_801E5C50(arg0, spellA);
+    junctionB = func_801E5C50(arg1, spellB);
+    func_801F78D8(arg0, spellA);
+    func_801F78D8(arg1, spellB);
+    if (spellA != spellB) {
+        qty = func_801E5CAC(arg1, spellA);
+        if (qty != 0) {
+            qtyA = qty + func_801E5CAC(arg0, spellA);
+            g_gameState.chars[arg1].magic[arg3].magicId = MAGIC_NONE;
+            g_gameState.chars[arg1].magic[arg3].quantity = 0;
+            arg3 = func_801E5C00(arg1, spellA);
+        }
+        qty = func_801E5CAC(arg0, spellB);
+        if (qty != 0) {
+            qtyB = qty + func_801E5CAC(arg1, spellB);
+            g_gameState.chars[arg0].magic[arg2].magicId = MAGIC_NONE;
+            g_gameState.chars[arg0].magic[arg2].quantity = 0;
+            arg2 = func_801E5C00(arg0, spellB);
+        }
+    }
+    g_gameState.chars[arg0].magic[arg2].magicId = spellB;
+    g_gameState.chars[arg0].magic[arg2].quantity = qtyB;
+    g_gameState.chars[arg1].magic[arg3].magicId = spellA;
+    g_gameState.chars[arg1].magic[arg3].quantity = qtyA;
+    if (junctionA >= 0) {
+        func_801F784C(arg0, spellB, junctionA);
+    }
+    if (junctionB >= 0) {
+        func_801F784C(arg1, spellA, junctionB);
+    }
+    func_801F5400(arg0);
+    func_801F5400(arg1);
+    func_801F7B10(arg0);
+    func_801F7B10(arg1);
+    if (g_gameState.chars[arg0].currentHp < hpA) {
+        return 1;
+    }
+    return g_gameState.chars[arg1].currentHp < hpB;
+}
 
 INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E64FC);
 
@@ -392,7 +515,24 @@ s32 func_801E668C(s32 a0) {
     return mask != 0;
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E66C0);
+void func_801E66C0(MagicMenuCtx *arg0) {
+    s32 charIdx = arg0->charIdx;
+
+    if ((1 << charIdx) & _getJunctionableCharMask()) {
+        arg0->commandMask = 9;
+    } else {
+        arg0->commandMask = 8;
+    }
+    if (func_801F79F8(SEALED_MAGIC)) {
+        arg0->commandMask = 8;
+    }
+    if (popcount(func_80036EC0()) >= 2) {
+        arg0->commandMask |= 6;
+    }
+    if (!((arg0->commandMask >> arg0->commandIdx) & 1)) {
+        arg0->commandIdx = func_80035B28(arg0->commandMask, arg0->commandIdx);
+    }
+}
 
 /**
  * @brief Get the quantity of a magic spell in a character's slot.
@@ -447,7 +587,12 @@ void func_801E67E0(s32 charIdx, s32 slotIdx, s32 value) {
  * @param a1 X position parameter.
  * @param a2 Row index (multiplied by 13 and offset by 0x78 for Y position).
  */
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6810);
+static void func_801E6810(MagicMenuCtx *ctx, s32 a1, s32 row) {
+    s32 x = 202;
+
+    x -= ctx->pad5B[0] / 2;
+    DrawMenuHandPointer(a1, 8, x, row * 13 + 120);
+}
 
 /**
  * @brief Render magic entry with adjusted width based on character attribute.
@@ -459,7 +604,12 @@ INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6810);
  * @param a1 X position parameter.
  * @param a2 Row index (multiplied by 13 and offset by 0x71 for Y position).
  */
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6858);
+static void func_801E6858(MagicMenuCtx *ctx, s32 a1, s32 row) {
+    s32 x = 202;
+
+    x -= ctx->pad5B[0] / 2;
+    DrawMenuHandPointer(a1, 8, x, row * 13 + 113);
+}
 
 /**
  * @brief Render magic entry at Y position computed from row modulo 4.
@@ -479,7 +629,16 @@ void func_801E68F0(s32 a0, s32 a1) {
     DrawMenuHandPointer(a0, 0, 0xD4, (a1 % 4) * 13 + 0x8D);
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6940);
+void func_801E6940(MagicMenuCtx *arg0, s32 arg1, s32 arg2) {
+    s32 slide = arg0->sortPopupSlide;
+    s32 y = 0xD0 - arg0->sortOptionCount * 13;
+
+    y += arg2 * 13;
+    slide = ONE - slide;
+    slide = g_menuEasingTable[slide / 64];
+    slide = slide * 160 / ONE;
+    DrawMenuHandPointer(arg1, 0, 0x2A - slide, y);
+}
 
 /**
  * @brief Draw the command-row cursor over command @p a2.
@@ -2714,7 +2873,51 @@ dispatch:
     return;
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EAF50);
+static void *func_801EAF50(MagicMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4) {
+    MenuDisplayConfig *cfg;
+    s16 *ids;
+    s32 count;
+    s32 top;
+    s32 x;
+    s32 y;
+    u8 *text;
+    s32 offset;
+    s32 color;
+
+    if (arg0->sortOptionList == NULL || arg0->sortPopupSlide == 0) {
+        return arg2;
+    }
+    offset = ONE - arg0->sortPopupSlide;
+    offset = g_menuEasingTable[offset / 64];
+    offset = offset * 160 / ONE;
+    arg3 -= offset;
+    cfg = &g_menuDisplayCfg;
+    ids = D_801EC820;
+    count = arg0->sortOptionCount;
+    color = DIALOG_COLOR_WHITE;
+    x = arg3 + 12;
+    top = 202 - count * 13;
+    y = top + 6;
+    while (1) {
+        s32 id = *ids;
+
+        if (id < 0) {
+            break;
+        }
+        text = GetMenuText(1, 8, id, 0);
+        arg2 = func_801F0FEC(arg1, arg2, x, y, text, color);
+        y += 13;
+        ids++;
+    }
+    cfg->iconType = ICON_NONE;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = arg3;
+    cfg->windowBackgroundRect.y = top;
+    cfg->windowBackgroundRect.w = 166;
+    cfg->windowBackgroundRect.h = count * 13 + 12;
+    arg2 = DrawMenuWindow(arg1, arg2, ONE, g_menuTint[MENU_TINT_NORMAL]);
+    return arg2;
+}
 
 INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EB0F4);
 
@@ -2786,7 +2989,34 @@ INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EB6A4);
 
 INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EB80C);
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EBA68);
+static void *func_801EBA68(MagicMenuCtx *arg0, u32 *arg1, void *arg2, s32 arg3, s32 arg4) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    s32 color = DIALOG_COLOR_WHITE;
+    s32 x;
+    s32 y;
+    u8 *text;
+
+    arg1 += 4;
+    x = arg3 + 10;
+    y = arg4 + 7;
+    if (g_gameState.chars[arg0->charIdx].magic[arg0->slotCursor[arg0->charIdx]].magicId == MAGIC_NONE) {
+        text = GetMenuText(1, 8, 10, 0);
+    } else {
+        text = GetMenuText(1, 8, 5, 0);
+    }
+    arg2 = func_801F0FEC(arg1, arg2, x, y, text, color);
+    y += 13;
+    text = GetMenuText(1, 8, 6, 0);
+    arg2 = func_801F0FEC(arg1, arg2, x, y, text, color);
+
+    cfg->iconType = ICON_CHOICE;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = arg3;
+    cfg->windowBackgroundRect.y = arg4;
+    cfg->windowBackgroundRect.w = arg0->pad5B[0];
+    cfg->windowBackgroundRect.h = 38;
+    return DrawMenuWindow(arg1, arg2, ONE, g_menuTint[MENU_TINT_NORMAL]);
+}
 
 INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EBBE4);
 
