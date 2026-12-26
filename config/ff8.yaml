@@ -1464,14 +1464,20 @@ binaries:
     target_path: original/bin/battle/mag/mag038.ovl
     src_path: src/effect
     symbol_addrs_path: [config/symbols.main.txt, config/symbols.battle.txt, config/symbols.effect_038.txt]
+    section_order: [.text, .rodata, .data, .bss]
   segments:
   - name: effect_038
     type: code
     start: 0x0
     vram: 0x801A0000
     subsegments:
-    - [0x0, c, effect_038]
-    - [0x9E9C, .rodata, effect_038]
+    - [0x0, c, effect_038_entry]
+    - [0x8F8, c, lib/entity]
+    - [0x1468, c, effect_038_1468]
+    - [0x6778, c, lib/step]
+    - [0x67C0, c, effect_038]
+    - [0x9E9C, .rodata, effect_038_1468]
+    - [0x9EE4, .rodata, effect_038]
     - [0x9F88, bin, effect_038]
   - [0x3A960]
 - name: effect_039
