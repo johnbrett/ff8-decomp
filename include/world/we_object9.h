@@ -89,7 +89,6 @@ extern s32 func_800BD058(s32 amount);
 extern s32 func_800BD09C(SlotEntry *slot, s32 vehicleId, WorldBlockPolygon *poly, s32 worldAngle);
 extern void func_800BD180(void);
 extern void func_800BD540(WorldObjList *e);
-extern void func_800BFFEC(void);
 extern void func_800C2C00(s32 a, s32 b, s32 c, s32 d, s32 e, U64 *f, s32 g, U64 *h);
 extern u8 *func_800BC8D8(u8 *buf, s32 magicId);
 extern u8 *func_800BC974(u8 *buf, s32 id);
