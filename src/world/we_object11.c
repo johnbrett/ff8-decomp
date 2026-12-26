@@ -13,6 +13,8 @@ extern MATRIX D_800C5DB8;
 extern MATRIX D_800C5DD8;
 
 void func_800C3278(s32 *arg0, MATRIX *arg1);
+extern LookupTarget *func_800C02D8(void *arg0, s32 arg1, s32 arg2, s32 arg3);
+static LookupTarget *func_800C0CA4(s32 arg0, void *arg1, LookupTarget *arg2);
 static LookupTarget *func_800C1718(s32 arg0, s32 arg1, LookupTarget *arg2);
 
 INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object11", func_800BF80C);
@@ -87,7 +89,15 @@ void func_800C0224(s32 arg0, VECTOR *arg1, s32 arg2) {
 }
 
 INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object11", func_800C02D8);
-INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object11", func_800C0CA4);
+
+static LookupTarget *func_800C0CA4(s32 arg0, void *arg1, LookupTarget *arg2) {
+    if (D_800E1D58[arg0] != NULL) {
+        return NULL;
+    }
+    D_800E1D58[arg0] = arg2;
+    arg2->unk44 = NULL;
+    return func_800C02D8(arg1, 17, arg0, arg0);
+}
 INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object11", func_800C0D00);
 
 static LookupTarget *func_800C1718(s32 arg0, s32 arg1, LookupTarget *arg2) {

@@ -156,30 +156,27 @@ s32 func_800C4450(void) {
  * @param buffers       NULL-terminated array of destination buffer pointers.
  * @return @c 1 if streaming kicked off successfully, @c 0 on failure.
  *
- * @verbatim
- * s32 func_800C4480(s32 startSeq, s32 blocksPerBuf, u8 **buffers) {
- *     if (CdSync(1, NULL) == 0)
- *         return 0;
- *
- *     D_800E3E70.buffers = buffers;
- *     D_800E3E70.blocksPerBuf = blocksPerBuf;
- *     D_800E3E70.bufIdx = 0;
- *     D_800E3E70.expectedSeq = startSeq;
- *     D_800E3E70.remaining = 0;
- *     D_800E3E70.field_14 = 0;
- *     D_800E3E70.field_18 = VSync(-1);
- *     D_800E3E70.blockIdx = 0;
- *     D_800E3E70.status = 1;
- *     CdSyncCallback(NULL);
- *     CdReadyCallback(NULL);
- *     if (CdStatus() & 0xC0)
- *         CdControlB(9, NULL, NULL);
- *
- *     return func_800C42D8(1) > 0;
- * }
- * @endverbatim
  */
-INCLUDE_ASM("asm/ovl/world/nonmatchings/we_object13", func_800C4480);
+s32 func_800C4480(s32 startSeq, s32 blocksPerBuf, void *buffers) {
+    if (CdSync(1, NULL) == 0)
+        return 0;
+
+    D_800E3E70.buffers = buffers;
+    D_800E3E70.blocksPerBuf = blocksPerBuf;
+    D_800E3E70.bufIdx = 0;
+    D_800E3E70.expectedSeq = startSeq;
+    D_800E3E70.remaining = 0;
+    D_800E3E70.field_14 = 0;
+    D_800E3E70.field_18 = VSync(-1);
+    D_800E3E70.blockIdx = 0;
+    D_800E3E70.status = 1;
+    CdSyncCallback(NULL);
+    CdReadyCallback(NULL);
+    if (CdStatus() & (CdlStatPlay | CdlStatSeek))
+        CdControlB(CdlPause, NULL, NULL);
+
+    return func_800C42D8(1) > 0;
+}
 
 /**
  * @brief Query streaming status; optionally block until the current buffer

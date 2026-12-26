@@ -39,7 +39,7 @@ extern void func_80047C3C(u8 *msg);
 extern s32 func_800C4558(s32 mode, s32 *out);
 /* Stream one @p len -byte record from @p src through the staging buffer
    @p buf. Returns 0 while the transfer is still in flight. */
-extern s32 func_800C4480(s32 src, s32 len, u32 *buf);
+extern s32 func_800C4480(s32 src, s32 len, void *buf);
 /* Reset the streaming controller; returns its status word. */
 extern s32 func_800C4450(void);
 extern void func_800C4644(void);
