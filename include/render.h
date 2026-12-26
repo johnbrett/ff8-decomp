@@ -4,6 +4,8 @@
 #include "common.h"
 #include "battle_anim.h"
 
+s32 findNthSetBit(s32 arg0, s32 arg1);
+
 /* --- render flag bitmask (render.c) --- */
 
 /** @brief Global render-flag bitmask cleared and inspected during transitions. */
@@ -16,7 +18,6 @@ extern void setDrawCallback(SoundCallback callback);
 
 void setRenderFlag(u8 val);
 void dispatchDrawCallback(void);
-s32 findNthSetBit(s32, s32);
 void SetModeBit0(void);
 void setModeBit(s32 a0);
 void dispatchVsyncCallback(void);
