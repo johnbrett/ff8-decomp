@@ -1,15 +1,24 @@
 #include "common.h"
 #include "game.h"
 #include "gamestate.h"
+#include "battle.h"
 #include "menu.h"
 #include "menumain.h"
 #include "menumain2.h"
 #include "menu_tint.h"
 #include "card.h"
+#include "ability.h"
+#include "ability_list.h"
 #include "menugf.h"
 #include "psxsdk/libgte.h"
 #include "ui/display.h"
+#include "ui/icon.h"
 
+void *func_801E6884(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+static void *func_801E69B0(void *arg0, void *arg1, s32 arg2, s32 arg3, u16 arg4);
+
+static void func_801E592C(s32 arg0);
+static void func_801E59E0(s32 arg0, s32 arg1, AbilityListEntry *arg2);
 void *func_801E6A8C(void *, void *, s32, s32, s32);
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E5800);
@@ -39,7 +48,16 @@ void func_801E58C8(u8 *a0, s32 a1) {
  *
  * @param a0 Linear index into the ability grid.
  */
-INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E592C);
+static void func_801E592C(s32 arg0) {
+    s32 x;
+    s32 y;
+
+    x = arg0 % 8;
+    y = arg0 / 8;
+    x *= 40;
+    y *= 72;
+    func_801F0994(0, x + 36, y + 70);
+}
 
 /**
  * @brief Configure GF ability display by looking up base and alternate addresses.
@@ -58,13 +76,51 @@ void func_801E5988(s32 a0, u8 *a1) {
     AppendString(a1, val);
 }
 
-INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E59E0);
+static void func_801E59E0(s32 arg0, s32 arg1, AbilityListEntry *arg2) {
+    s32 found;
+    s32 i;
+    u8 learning;
+
+    learning = g_gameState.gfs[arg0].learning;
+    found = 0;
+    if (learning != ABILITY_NONE) {
+        for (i = 0; i < arg1; i++) {
+            if (arg2[i].slotIndex == learning) {
+                found = 1;
+            }
+        }
+        if (!found) {
+            g_gameState.gfs[arg0].learning = ABILITY_NONE;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E5A60);
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E6884);
 
-INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E69B0);
+static void *func_801E69B0(void *arg0, void *arg1, s32 arg2, s32 arg3, u16 arg4) {
+    s32 i;
+    s32 row;
+    s32 column;
+    s32 x;
+    s32 y;
+    s32 level;
+
+    for (i = 0; i < GF_COUNT; i++) {
+        if ((arg4 >> i) & 1) {
+            row = i / 8;
+            column = i - row * 8;
+            x = column * 40;
+            x += 12;
+            y = row * 72;
+            y += 14;
+            level = g_battleChars.gfs[i].level;
+            arg1 = func_801E6884(arg0, arg1, arg2 + x, arg3 + y, i, level);
+        }
+    }
+    return arg1;
+}
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E6A8C);
 
@@ -111,22 +167,23 @@ INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E6BB8);
  * @param a0 GF context pointer.
  * @param a1 Render context.
  */
-void func_801E6C84(s32 a0, s32 a1) {
-    s32 ctx = a0;
-    s32 renderCtx = a1;
-    s32 result;
-    u8 *cfg;
+void *func_801E6C84(void *a0, void *a1) {
+    void *ctx = a0;
+    void *renderCtx = a1;
+    s32 mask;
+    void *result;
+    MenuDisplayConfig *cfg;
 
-    result = getGfAvailabilityMask() & 0xFFFF;
-    result = func_801E69B0(ctx, renderCtx, 0x18, 0x38, result);
+    mask = getGfAvailabilityMask() & 0xFFFF;
+    result = func_801E69B0(ctx, renderCtx, 24, 56, mask);
     cfg = &g_menuDisplayCfg;
-    *(u8 *)(cfg + 0x10) = 0x50;
-    *(u8 *)(cfg + 0x11) = 0;
-    g_menuDisplayCfg.windowBackgroundRect.x = 24;
-    *(s16 *)(cfg + 0x02) = 0x38;
-    *(s16 *)(cfg + 0x04) = 0x150;
-    *(s16 *)(cfg + 0x06) = 0xA0;
-    DrawMenuWindow(ctx, result, ONE, g_menuTint[MENU_TINT_NORMAL]);
+    cfg->iconType = ICON_GF;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = 24;
+    cfg->windowBackgroundRect.y = 56;
+    cfg->windowBackgroundRect.w = 336;
+    cfg->windowBackgroundRect.h = 160;
+    return DrawMenuWindow(ctx, result, ONE, g_menuTint[MENU_TINT_NORMAL]);
 }
 
 /**
@@ -147,7 +204,7 @@ void func_801E6C84(s32 a0, s32 a1) {
  * @param arg7  Icon type (u16)
  * @param arg8  Extra parameter for func_801F0FEC
  */
-void func_801E6D20(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg4, volatile unsigned int arg5, s32 arg6, u16 arg7, s32 arg8) {
+void func_801E6D20(void *a0, void *a1, s32 a2, s32 a3, s32 arg4, volatile u32 arg5, s32 arg6, u16 arg7, s32 arg8) {
     int new_var5;
     s32 new_var;
     s32 new_var4;
@@ -167,7 +224,7 @@ void func_801E6D20(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg4, volatile unsigned i
     if (((*((u16 *)((base + ((2 * new_var2) * 76)) + new_var5))) >> arg6) & 1) {
         new_var4 = g_menuTint[MENU_TINT_NORMAL];
         result = (new_var2 = new_var4);
-        a1 = drawIcon(a0, a1, 0xC0, a2 - 10, a3, result);
+        a1 = drawIcon(a0, a1, ICON_JUNCTION_MARK, a2 - 10, a3, result);
     }
 
     arg4 = a2;
