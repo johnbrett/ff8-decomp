@@ -10,7 +10,6 @@
 #include "character.h"
 #include "game.h"
 #include "menuext.h"
-#include "numstr.h"
 #include "gamestate.h"
 #include "item.h"
 #include "psxsdk/libgte.h"
@@ -68,6 +67,7 @@ extern u8 D_801E8D00[];
 extern u8 D_801E8D80[];
 extern u8 D_801E9600[];
 u8 *func_801E5C08(ExtMenuCtx *arg0, s32 arg1, s32 arg2, s32 arg3);
+void *func_801E7D88(void *, void *, s32, s32, s32);
 void *func_801E8058(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 
 static s32 func_801E5880(s32 arg0);
@@ -96,7 +96,6 @@ static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4)
 static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4);
 static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
-static void *func_801E7D88(void *a0, void *a1, s32 a2, s32 unused, s32 arg5);
 static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5);
 void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2);
 
@@ -862,26 +861,11 @@ static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4) {
  * @param a0 Render context
  * @param a1 Return value if no entry found
  * @param a2 Table index for entry lookup
+ * @param a3 Unused
  * @param arg5 X offset added to base position
  * @return Result of func_801F0FEC if entry exists, otherwise a1
  */
-static void *func_801E7D88(void *a0, void *a1, s32 a2, s32 unused, s32 arg5) {
-    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
-    u8 **texts = cfg->dataPtr;
-    u8 buffer[128];
-    s32 offsetX;
-    s32 x;
-    s32 y;
-
-    if (texts[a2] != NULL) {
-        offsetX = arg5 + 10;
-        x = cfg->windowBackgroundRect.x + offsetX;
-        y = cfg->windowBackgroundRect.y + 9;
-        decodeMessage(texts[a2], buffer, -1);
-        a1 = func_801F0FEC(a0, a1, x, y, buffer, DIALOG_COLOR_WHITE);
-    }
-    return a1;
-}
+INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7D88);
 
 /**
  * @brief Configure display parameters and invoke callback for extension rendering.
