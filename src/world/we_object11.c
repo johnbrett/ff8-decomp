@@ -113,9 +113,9 @@ static LookupTarget *func_800C1718(s32 arg0, s32 arg1, LookupTarget *arg2) {
     D_800DDB00[arg0]->unk18.vx = 0;
     D_800DDB00[arg0]->unk18.vy = 0;
     D_800DDB00[arg0]->unk18.vz = 0;
-    D_800DDB00[arg0]->unk20.vx = 4096;
-    D_800DDB00[arg0]->unk20.vy = 4096;
-    D_800DDB00[arg0]->unk20.vz = 4096;
+    D_800DDB00[arg0]->unk20.vx = ONE;
+    D_800DDB00[arg0]->unk20.vy = ONE;
+    D_800DDB00[arg0]->unk20.vz = ONE;
     D_800DDB00[arg0]->unk50 = 0;
     D_800DDB00[arg0]->field52 = 0;
     D_800DDB00[arg0]->unk60 = 0;

@@ -82,6 +82,8 @@ void func_800BAC84(D_800DCE78_Struct *arg0) {
         d2.vy >>= 2;
         d2.vz >>= 2;
         for (j = 0; j < 5; j++) {
+            SVECTOR *next = &arg0->unk0[j] + 1;
+
             tmp = d1;
             tmp.vx *= j;
             tmp.vy *= j;
@@ -105,9 +107,9 @@ void func_800BAC84(D_800DCE78_Struct *arg0) {
             r.vx *= j;
             r.vy *= j;
             r.vz *= j;
-            (arg0->unk0 + j + 1)->vx = p.vx + r.vx;
-            (arg0->unk0 + j + 1)->vy = p.vy + r.vy;
-            (arg0->unk0 + j + 1)->vz = p.vz + r.vz;
+            next->vx = p.vx + r.vx;
+            next->vy = p.vy + r.vy;
+            next->vz = p.vz + r.vz;
         }
     }
 }
