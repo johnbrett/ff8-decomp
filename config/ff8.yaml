@@ -284,7 +284,6 @@ binaries:
     subsegments:
     - [0x0, c, menuext]
     - [0x3220, .rodata, menuext]
-    - [0x340C, rodata]
   - [0x3410]
 - name: menugf
   sha1: 811ffe461aa34a437a4c4f7b46af8fc0d57ab78c

@@ -4,18 +4,15 @@
 #include "ui/display.h"
 #include "battle_results/number.h"
 #include "menu.h"
-#include "menuabl.h"
 #include "menumain.h"
 #include "menumain2.h"
 #include "menumain2b.h"
-#include "menumain3.h"
 #include "character.h"
 #include "game.h"
 #include "menuext.h"
 #include "numstr.h"
 #include "gamestate.h"
 #include "item.h"
-#include "overlay.h"
 #include "psxsdk/libgte.h"
 #include "ui/icon.h"
 #include "ui/text.h"
@@ -34,8 +31,7 @@ typedef struct {
 typedef struct {
     /** 0x00 */ s32 unk00[4];
     /** 0x10 */ u16 unk10;
-    /** 0x12 */ u8 pad12[14];
-    /** 0x20 */ SoundMenuState *unk20;
+    /** 0x12 */ u8 pad12[18];
     /** 0x24 */ func_801E59A0_arg1 *unk24;
     /** 0x28 */ u8 *unk28;
     /** 0x2C */ u8 *unk2C;
@@ -67,10 +63,9 @@ typedef struct {
 } ExtMenuCtx;
 
 extern u8 D_801E8C10[];
-extern ItemSlot D_801E8C20[];
+extern u8 D_801E8C20[];
 extern u8 D_801E8D00[];
 extern u8 D_801E8D80[];
-extern func_801E59A0_arg1 D_801E8E00[];
 extern u8 D_801E9600[];
 u8 *func_801E5C08(ExtMenuCtx *arg0, s32 arg1, s32 arg2, s32 arg3);
 void *func_801E8058(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
@@ -97,14 +92,13 @@ static s32 func_801E6458(ExtMenuCtx *arg0, s32 arg1, s32 arg2);
 static void *func_801E81C8(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4, u16 arg5);
 static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 arg4);
 static s32 func_801E64B4(ExtMenuCtx *arg0);
-void func_801E6748(ExtMenuCtx *ctx);
 static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4);
 static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 static void *func_801E7D88(void *a0, void *a1, s32 a2, s32 unused, s32 arg5);
 static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5);
-static void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2);
+void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2);
 
 /**
  * @brief Clear 8 bytes of extension state at D_801E8C10.
@@ -130,7 +124,7 @@ void func_801E5828(s32 a0) {
     u8 *ptr;
 
     i = 0;
-    ptr = &D_801E8C20[0].id;
+    ptr = D_801E8C20;
 
     for (; i < 0x6E; i++) {
         ptr[0] = 0;
@@ -429,7 +423,7 @@ skip:
  * @return Number of valid entries found.
  */
 s32 func_801E5FE8(void) {
-    u8 *ptr = &D_801E8C20[0].id;
+    u8 *ptr = D_801E8C20;
     s32 count = 0;
     s32 i = count;
 
@@ -1055,7 +1049,7 @@ static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 
     return arg2;
 }
 
-static void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
+void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
     MenuDisplayConfig *cfg;
     void *head;
     s32 progress;
@@ -1109,58 +1103,4 @@ static void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
     return arg2;
 }
 
-void func_801E8840(SoundMenuState *arg0) {
-    ExtMenuCtx *ctx = func_801F179C(func_801E6748, func_801E8598);
-    AbilityEntry *ability;
-    s32 index;
-
-    func_801F0948(0);
-    if (ctx != NULL) {
-        func_801F1CAC();
-        ctx->unk20 = arg0;
-        ctx->unk44 = arg0->field_3D;
-        ctx->unk51 = 0;
-        ctx->unk38 = 0;
-        ctx->unk28 = NULL;
-        ability = func_801E2920(ctx->unk44);
-        ctx->unk45 = ability->typeField;
-        ctx->unk46 = ability->extraField - ability->bonusField + 1;
-        index = ability->bonusField;
-        ctx->unk47 = func_801E5880(ctx->unk44);
-        ctx->unk30 = g_gameState.mainData.itemSlots;
-        ctx->unk34 = &g_gameState.mainData.itemSlots[0].id;
-        switch (ctx->unk45) {
-        case 0:
-            ctx->unk52 = ITEM_SLOT_COUNT / 11;
-            loadSubOverlay(188, (s32)D_801E8E00);
-            loadSubOverlay(196, (s32)D_801E9600);
-            break;
-        case 1:
-            ctx->unk52 = ITEM_SLOT_COUNT / 11;
-            loadSubOverlay(189, (s32)D_801E8E00);
-            loadSubOverlay(197, (s32)D_801E9600);
-            break;
-        case 3:
-            ctx->unk52 = ITEM_SLOT_COUNT / 11;
-            loadSubOverlay(191, (s32)D_801E8E00);
-            loadSubOverlay(199, (s32)D_801E9600);
-            break;
-        case 2:
-            ctx->unk52 = ITEM_SLOT_COUNT / 11;
-            loadSubOverlay(190, (s32)D_801E8E00);
-            loadSubOverlay(198, (s32)D_801E9600);
-            break;
-        case 4:
-            func_801E6060(ctx);
-            loadSubOverlay(192, (s32)D_801E8E00);
-            loadSubOverlay(200, (s32)D_801E9600);
-            ctx->unk30 = D_801E8C20;
-            break;
-        }
-        ctx->unk24 = D_801E8E00;
-        ctx->unk24 += index;
-        ctx->unk3E = ONE;
-        func_801E6748(ctx);
-    }
-    func_801F7B60();
-}
+INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E8840);
