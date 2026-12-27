@@ -189,7 +189,7 @@ s32 func_800C4480(s32 startSeq, s32 blocksPerBuf, void *buffers) {
  * @retval  0   Idle, or current buffer slot drained.
  * @retval -1   Error / reset state, or @c status changed mid-wait.
  */
-s32 func_800C4558(s32 mode, s32 *out) {
+s32 func_800C4558(s32 mode, s32 *unused) {
     switch (D_800E3E70.status) {
     case 0:
         return 0;

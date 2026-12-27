@@ -1191,22 +1191,15 @@ s32 func_800BEFC4(void) {
 /**
  * @brief Seed the eight records at @p base with a descending ramp.
  *
- * Each record is @c 0x4C bytes and carries five @c s32 at offsets @c 0x38
- * through @c 0x48. They are written back to front, @c 0x48 first, starting at
- * @c -0x1000 and rising by @c 0x400 a step, so in address order the five read
- * @c 0, @c -0x400, @c -0x800, @c -0xC00, @c -0x1000.
- *
  * @param base First record; the reset path passes @c D_800DCE78.
  */
 static void func_800BEFEC(D_800DCE78_Struct *base) {
     s32 i;
     s32 j;
-    s32 val;
 
     for (i = 0; i < 8; i++, base++) {
-        for (j = 4, val = -0x1000; j >= 0; j--) {
-            base->unk38[j] = val;
-            val += 0x400;
+        for (j = 0; j < 5; j++) {
+            base->unk38[j] = j * -1024;
         }
     }
 }
