@@ -7,14 +7,26 @@
 #include "effect/lib/entity.h"
 #include "effect/effect_038.h"
 #include "effect/effect_038_entry.h"
+typedef struct {
+    /** 0x00000 */ u8 unk00000[81920];
+    /** 0x14000 */ u8 unk14000[1];
+} D_801AB3BC_Data;
+typedef struct {
+    /** 0x000 */ u8 unk000[3264];
+    /** 0xCC0 */ u8 unkCC0[1];
+} D_801B1780_Data;
+typedef struct {
+    /** 0x0000 */ u8 unk0000[46592];
+    /** 0xB600 */ D_801B1780_Data unkB600;
+} D_801B177C_Data;
 extern u8 D_801AAA7C[];
 extern u8 D_801B1940[];
-extern u8 *D_801AB3B4;
-extern u8 *D_801AB3BC;
-extern u8 *D_801AB3C0;
+extern void *D_801AB3B4;
+extern D_801AB3BC_Data *D_801AB3BC;
+extern D_801AB3BC_Data *D_801AB3C0;
 extern u8 *D_801AB3C4;
-extern u8 *D_801B177C;
-extern u8 *D_801B1780;
+extern D_801B177C_Data *D_801B177C;
+extern D_801B1780_Data *D_801B1780;
 extern u8 D_801AB3D4[];
 extern u8 D_801AB4A4[];
 extern u8 D_801AB4B4[];
@@ -39,12 +51,12 @@ void *func_801A0000(EffectAnimSet *arg0) {
     func_800BB084(D_801B1940);
     D_801AB3B4 = D_801B1940;
     D_801AB3BC = D_801AB3B4;
-    D_801AB3B4 += 81920;
+    D_801AB3B4 = D_801AB3BC->unk14000;
     D_801AB3C0 = D_801AB3B4;
-    D_801AB3B4 += 81920;
+    D_801AB3B4 = D_801AB3C0->unk14000;
     D_801B177C = D_801AB3B4;
-    D_801B1780 = D_801B177C + 46592;
-    D_801AB3C4 = D_801B1780 + 3264;
+    D_801B1780 = &D_801B177C->unkB600;
+    D_801AB3C4 = D_801B1780->unkCC0;
     func_800B2A00(D_801AB614, D_801AB4B4, 88, 4);
     func_800B2A00(D_801AB834, D_801AB624, 52, 10);
     func_800B2A00(D_801AFB74, D_801AB844, 172, 100);
