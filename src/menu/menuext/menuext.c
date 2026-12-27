@@ -87,6 +87,7 @@ static s32 func_801E5B88(s32 arg0, func_801E59A0_arg1 *arg1, s32 arg2, s32 arg3,
 static void func_801E5CF8(s32 arg0, s32 arg1);
 static void func_801E5E20(ExtMenuCtx *arg0);
 static void func_801E5E88(ExtMenuCtx *arg0);
+static void func_801E5EF0(ExtMenuCtx *a0);
 static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4);
 static s32 func_801E60C4(s32 card);
 static void func_801E6114(ItemSlot *arg0, s32 arg1, s32 arg2);
@@ -338,7 +339,7 @@ static void func_801E5E88(ExtMenuCtx *arg0) {
  *
  * @param a0 Pointer to data structure
  */
-void func_801E5EF0(ExtMenuCtx *a0) {
+static void func_801E5EF0(ExtMenuCtx *a0) {
     switch (a0->unk45) {
     case 0:
         func_801E5D98(0, a0->unk4A);
@@ -907,13 +908,11 @@ restart:
         if (inputNew & PADRdown) {
             if (func_801E61B4(ctx) == 0) {
                 u8 *message = func_801E5854(10);
-
                 func_801F23D0(0, 104, message);
                 setDialogMessage(0, message);
                 *statePtr = 38;
             } else if ((ctx->unk45 == 0 || ctx->unk45 == 2) && D_801E8C10[ctx->charIdx] == 0xFF) {
                 u8 *message = func_801E5854(11);
-
                 func_801F23D0(0, 104, message);
                 setDialogMessage(0, message);
                 *statePtr = 38;
@@ -963,7 +962,6 @@ restart:
                     ctx->magicId = ctx->unk24[entry - 1].unk07;
                     if (func_801E5F48(ctx->charIdx, ctx->magicId) == 100) {
                         u8 *message = func_801E5854(10);
-
                         func_801F23D0(0, 104, message);
                         setDialogMessage(0, message);
                         *statePtr = 38;
