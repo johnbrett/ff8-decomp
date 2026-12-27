@@ -87,6 +87,7 @@ extern u8 D_801E69B8[];
 #define CalcCenter(maxW, tw, w) \
     do { (maxW) = (w); (tw) = ((maxW) - (tw)) / 2; break; } while (1)
 
+static void func_801E5D18(s32 arg0, s32 index);
 static void func_801E5D74(TestMenuState *state);
 
 /** @brief Look up string @p a0 in menu text category 0xD. */
@@ -287,7 +288,7 @@ end:
  *        g_testChoiceMarks and their count to g_testChoiceCount.
  * @param index Question to lay out.
  */
-void func_801E5D18(s32 arg0, s32 index) {
+static void func_801E5D18(s32 arg0, s32 index) {
     union {
         /** 0x00 */ s32 unk0;
         /** 0x00 */ TestQuestionTable *table;
