@@ -4,14 +4,18 @@
 #include "ui/display.h"
 #include "battle_results/number.h"
 #include "menu.h"
+#include "menuabl.h"
 #include "menumain.h"
 #include "menumain2.h"
 #include "menumain2b.h"
+#include "menumain3.h"
 #include "character.h"
 #include "game.h"
 #include "menuext.h"
+#include "numstr.h"
 #include "gamestate.h"
 #include "item.h"
+#include "overlay.h"
 #include "psxsdk/libgte.h"
 #include "ui/icon.h"
 #include "ui/text.h"
@@ -28,33 +32,47 @@ typedef struct {
 } func_801E59A0_arg1;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[36];
+    /** 0x00 */ s32 unk00[4];
+    /** 0x10 */ u16 unk10;
+    /** 0x12 */ u8 pad12[14];
+    /** 0x20 */ SoundMenuState *unk20;
     /** 0x24 */ func_801E59A0_arg1 *unk24;
-    /** 0x28 */ u8 pad28[8];
-    /** 0x30 */ u8 *unk30;
+    /** 0x28 */ u8 *unk28;
+    /** 0x2C */ u8 *unk2C;
+    /** 0x30 */ ItemSlot *unk30;
     /** 0x34 */ u8 *unk34;
-    /** 0x38 */ u8 pad38[13];
+    /** 0x38 */ s16 unk38;
+    /** 0x3A */ s16 unk3A;
+    /** 0x3C */ s16 unk3C;
+    /** 0x3E */ s16 unk3E;
+    /** 0x40 */ s16 unk40;
+    /** 0x42 */ u8 unk42;
+    /** 0x43 */ u8 unk43;
+    /** 0x44 */ u8 unk44;
     /** 0x45 */ u8 unk45;
-    /** 0x46 */ u8 pad46[2];
+    /** 0x46 */ u8 unk46;
+    /** 0x47 */ u8 unk47;
     /** 0x48 */ u8 charIdx; // Character index into g_gameState.chars.
     /** 0x49 */ u8 unk49;
-    /** 0x4A */ u8 pad4A;
+    /** 0x4A */ u8 unk4A;
     /** 0x4B */ u8 magicId; // Magic id (input to getMagicNamePtr).
-    /** 0x4C */ u8 pad4C;
+    /** 0x4C */ u8 unk4C;
     /** 0x4D */ u8 unk4D;
     /** 0x4E */ s8 unk4E;
     /** 0x4F */ s8 refineCount;
     /** 0x50 */ s8 unk50;
-    /** 0x51 */ u8 pad51[2];
+    /** 0x51 */ u8 unk51;
+    /** 0x52 */ u8 unk52;
     /** 0x53 */ u8 state; // Render state (0xFF = inactive).
 } ExtMenuCtx;
 
 extern u8 D_801E8C10[];
-extern u8 D_801E8C20[];
+extern ItemSlot D_801E8C20[];
 extern u8 D_801E8D00[];
 extern u8 D_801E8D80[];
+extern func_801E59A0_arg1 D_801E8E00[];
 extern u8 D_801E9600[];
-void *func_801E7D88(void *, void *, s32, s32, s32);
+u8 *func_801E5C08(ExtMenuCtx *arg0, s32 arg1, s32 arg2, s32 arg3);
 void *func_801E8058(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
 
 static s32 func_801E5880(s32 arg0);
@@ -70,6 +88,7 @@ static void func_801E5E20(ExtMenuCtx *arg0);
 static void func_801E5E88(ExtMenuCtx *arg0);
 static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4);
 static s32 func_801E60C4(s32 card);
+static void func_801E6060(ExtMenuCtx *a0);
 static void func_801E6114(ItemSlot *arg0, s32 arg1, s32 arg2);
 static s32 func_801E61B4(ExtMenuCtx *arg0);
 static s32 func_801E6338(s32 arg0, s32 arg1);
@@ -77,6 +96,15 @@ static s32 func_801E63F4(s32 arg0, func_801E59A0_arg1 *arg1, u8 *arg2);
 static s32 func_801E6458(ExtMenuCtx *arg0, s32 arg1, s32 arg2);
 static void *func_801E81C8(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4, u16 arg5);
 static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 arg4);
+static s32 func_801E64B4(ExtMenuCtx *arg0);
+void func_801E6748(ExtMenuCtx *ctx);
+static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4);
+static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E7D88(void *a0, void *a1, s32 a2, s32 unused, s32 arg5);
+static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5);
+static void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2);
 
 /**
  * @brief Clear 8 bytes of extension state at D_801E8C10.
@@ -102,7 +130,7 @@ void func_801E5828(s32 a0) {
     u8 *ptr;
 
     i = 0;
-    ptr = D_801E8C20;
+    ptr = &D_801E8C20[0].id;
 
     for (; i < 0x6E; i++) {
         ptr[0] = 0;
@@ -401,7 +429,7 @@ skip:
  * @return Number of valid entries found.
  */
 s32 func_801E5FE8(void) {
-    u8 *ptr = D_801E8C20;
+    u8 *ptr = &D_801E8C20[0].id;
     s32 count = 0;
     s32 i = count;
 
@@ -429,15 +457,15 @@ s32 func_801E5FE8(void) {
  *
  * @param a0 Extension menu context pointer.
  */
-void func_801E6060(u8 *a0) {
+static void func_801E6060(ExtMenuCtx *a0) {
     s32 val;
     s32 pages;
     func_801E5828(a0);
     val = func_801E5FE8();
     pages = (val + 10) / 11;
-    a0[0x52] = pages;
+    a0->unk52 = pages;
     if ((u8)pages == 0) {
-        a0[0x52] = 1;
+        a0->unk52 = 1;
     }
 }
 
@@ -502,21 +530,21 @@ static s32 func_801E61B4(ExtMenuCtx *arg0) {
 
     switch (arg0->unk45) {
     case 0:
-        input = func_801E5FA8(inputId, arg0->unk30);
+        input = func_801E5FA8(inputId, &arg0->unk30->id);
         output = func_801E5F48(character, outputId);
         break;
     // Keep cases 1 and 3 separate to match the original jump table.
     case 1:
-        input = func_801E5FA8(inputId, arg0->unk30);
-        output = func_801E5FA8(outputId, arg0->unk30);
+        input = func_801E5FA8(inputId, &arg0->unk30->id);
+        output = func_801E5FA8(outputId, &arg0->unk30->id);
         break;
     case 2:
         input = func_801E5F48(character, inputId);
         output = func_801E5F48(character, outputId);
         break;
     case 3:
-        input = func_801E5FA8(inputId, arg0->unk30);
-        output = func_801E5FA8(outputId, arg0->unk30);
+        input = func_801E5FA8(inputId, &arg0->unk30->id);
+        output = func_801E5FA8(outputId, &arg0->unk30->id);
         break;
     case 4:
         input = func_801E60C4(inputId);
@@ -595,7 +623,66 @@ static s32 func_801E6458(ExtMenuCtx *arg0, s32 arg1, s32 arg2) {
     return 0;
 }
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E64B4);
+static s32 func_801E64B4(ExtMenuCtx *arg0) {
+    func_801E59A0_arg1 *entry = &arg0->unk24[arg0->unk4D];
+    s32 count = arg0->refineCount * entry->unk06;
+    s32 outputCount = arg0->refineCount * entry->unk02;
+    s32 inputId = entry->unk05;
+    s32 outputId = entry->unk07;
+    s32 page;
+    s32 row;
+    s32 result;
+
+    switch (arg0->unk45) {
+    case 0:
+        func_801F75A4(arg0->charIdx, outputId, outputCount);
+        func_801E6114(arg0->unk30, inputId, count);
+        func_801E6338(outputId, func_80036EC0());
+        count = func_801E5FA8(inputId, &arg0->unk30->id);
+        func_801F5400(arg0->charIdx);
+        func_801F1B4C(arg0->charIdx);
+        break;
+    case 1:
+        func_801E60E4(outputId, outputCount);
+        func_801E6114(arg0->unk30, inputId, count);
+        count = func_801E5FA8(inputId, &arg0->unk30->id);
+        break;
+    case 2:
+        func_801F75A4(arg0->charIdx, outputId, outputCount);
+        func_801F76A8(arg0->charIdx, inputId, count);
+        count = func_801E5F48(arg0->charIdx, inputId);
+        func_801E6338(outputId, func_80036EC0());
+        func_801F5400(arg0->charIdx);
+        func_801F1B4C(arg0->charIdx);
+        break;
+    case 3:
+        func_801E60E4(outputId, outputCount);
+        func_801E6114(arg0->unk30, inputId, count);
+        count = func_801E5FA8(inputId, &arg0->unk30->id);
+        break;
+    case 4:
+        func_801E6168(inputId, count);
+        func_801E60E4(outputId, outputCount);
+        func_801E6060(arg0);
+        page = arg0->unk49 / 11;
+        row = arg0->unk49 % 11;
+        if (page >= arg0->unk52) {
+            page = arg0->unk52 - 1;
+        }
+        arg0->unk49 = page * 11 + row;
+        arg0->unk42 = page;
+        arg0->unk28 = func_801E5C08(arg0, arg0->unk45, arg0->charIdx, arg0->unk49);
+        count = func_801E60C4(inputId);
+        break;
+    }
+    result = func_801E5B88(arg0->unk45, arg0->unk24, arg0->unk46, inputId, count, arg0->unk47);
+    if (result > 0) {
+        result = 1;
+    } else {
+        result = 0;
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E6748);
 
@@ -619,13 +706,133 @@ L3:
     return v0;
 }
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E76D4);
+static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    ExtMenuCtx *ctx = cfg->dataPtr;
+    ItemSlot *slot = &ctx->unk30[arg2 * 11 + arg3];
+    s32 id = slot->id;
+    s32 count = slot->count;
+    s32 color;
+    s32 offsetX;
+    s32 offsetY;
+    s32 x;
+    s32 y;
+    s32 textX;
+    s32 textY;
+    u8 *text;
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7858);
+    if (id == 0 || count == 0) {
+        return arg1;
+    }
+    color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
+    offsetX = arg4 + 13;
+    x = cfg->windowBackgroundRect.x + offsetX;
+    offsetY = arg3 * 13 + 9;
+    y = cfg->windowBackgroundRect.y + offsetY;
+    arg1 = drawIcon(arg0, arg1, func_801F6B28(id) + ICON_ITEM_TYPE_0, x, y - 2, g_menuTint[MENU_TINT_NORMAL]);
+    text = getItemName(id);
+    textX = x + 13;
+    textY = y;
+    arg1 = func_801F0FEC(arg0, arg1, textX, textY, text, color);
+    textX = x + 145;
+    return drawNumberMenuTint(arg0, arg1, (y << 16) | (textX & 0xFFFF), count, color);
+}
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E79C8);
+static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    ExtMenuCtx *ctx = cfg->dataPtr;
+    ItemSlot *slot = &ctx->unk30[arg2 * 11 + arg3];
+    s32 id = slot->id;
+    s32 count = slot->count;
+    s32 color;
+    s32 offsetX;
+    s32 offsetY;
+    s32 x;
+    s32 y;
+    s32 textX;
+    s32 textY;
+    u8 *text;
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7B00);
+    if (id == 0 || count == 0) {
+        return arg1;
+    }
+    color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
+    offsetX = arg4 + 13;
+    x = cfg->windowBackgroundRect.x + offsetX;
+    offsetY = arg3 * 13 + 9;
+    y = cfg->windowBackgroundRect.y + offsetY;
+    arg1 = drawIcon(arg0, arg1, ICON_CARD, x, y, g_menuTint[MENU_TINT_NORMAL]);
+    text = func_80023A54(id - 1);
+    textX = x + 13;
+    textY = y;
+    arg1 = func_801F0FEC(arg0, arg1, textX, textY, text, color);
+    textX = x + 145;
+    return drawNumberMenuTint(arg0, arg1, (y << 16) | (textX & 0xFFFF), count, color);
+}
+
+static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    s32 offset;
+
+    if (arg0->unk45 != 4) {
+        cfg->iconType = ICON_ITEM;
+        offset = 28;
+    } else {
+        cfg->iconType = ICON_CARDS;
+        offset = 40;
+    }
+    cfg->windowBackgroundRect.w = 166;
+    cfg->windowBackgroundRect.h = 160;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = arg3;
+    cfg->windowBackgroundRect.y = arg4;
+    cfg->columnCount = 11;
+    cfg->pageStart = arg0->unk42;
+    cfg->pageEnd = arg0->unk43;
+    cfg->scrollOffset = arg0->unk3A;
+    cfg->dataPtr = arg0;
+    if (arg0->unk52 >= 2) {
+        arg2 = func_801F5EFC(arg1, arg2, arg3 + offset, arg4, g_menuTint[MENU_TINT_NORMAL], arg0->unk42);
+        arg2 = func_801F5F60(arg1, arg2, g_menuTint[MENU_TINT_NORMAL], 3);
+    }
+    if (arg0->unk45 == 4) {
+        arg2 = func_801EFBB4(arg1, arg2, func_801E7858);
+    } else {
+        arg2 = func_801EFBB4(arg1, arg2, func_801E76D4);
+    }
+    return arg2;
+}
+
+static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+    s32 id = arg2 * 4 + arg3;
+    ExtMenuCtx *ctx = g_menuDisplayCfg.dataPtr;
+    s32 charIdx = g_menuDisplayCfg.itemId;
+    s32 count = g_gameState.chars[charIdx].magic[id].quantity;
+    s32 x;
+    s32 y;
+    s32 color;
+    s32 textX;
+    s32 textY;
+
+    id = g_gameState.chars[charIdx].magic[id].magicId;
+    x = g_menuDisplayCfg.windowBackgroundRect.x + arg4;
+    y = g_menuDisplayCfg.windowBackgroundRect.y + arg3 * 13;
+
+    if (count != 0 && id != MAGIC_NONE) {
+        if (func_801F1CE8(charIdx, id)) {
+            textX = x + 97;
+            textY = y + 7;
+            arg1 = drawIcon(arg0, arg1, ICON_JUNCTION_MARK, textX, textY, g_menuTint[MENU_TINT_NORMAL]);
+        }
+        color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
+        textX = x + 12;
+        textY = y + 7;
+        arg1 = func_801F0FEC(arg0, arg1, textX, textY, getMagicNamePtr(id), color);
+        textX = x + 142;
+        arg1 = drawNumberMenuTint(arg0, arg1, (textY << 16) | (textX & 0xFFFF), count, color);
+    }
+    return arg1;
+}
 
 static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4) {
     u8 *text;
@@ -661,11 +868,26 @@ static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4) {
  * @param a0 Render context
  * @param a1 Return value if no entry found
  * @param a2 Table index for entry lookup
- * @param a3 Unused
  * @param arg5 X offset added to base position
  * @return Result of func_801F0FEC if entry exists, otherwise a1
  */
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7D88);
+static void *func_801E7D88(void *a0, void *a1, s32 a2, s32 unused, s32 arg5) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    u8 **texts = cfg->dataPtr;
+    u8 buffer[128];
+    s32 offsetX;
+    s32 x;
+    s32 y;
+
+    if (texts[a2] != NULL) {
+        offsetX = arg5 + 10;
+        x = cfg->windowBackgroundRect.x + offsetX;
+        y = cfg->windowBackgroundRect.y + 9;
+        decodeMessage(texts[a2], buffer, -1);
+        a1 = func_801F0FEC(a0, a1, x, y, buffer, DIALOG_COLOR_WHITE);
+    }
+    return a1;
+}
 
 /**
  * @brief Configure display parameters and invoke callback for extension rendering.
@@ -680,22 +902,21 @@ INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7D88);
  * @param a3 X position for the display configuration
  * @param arg5 Y position for the display configuration
  */
-void func_801E7E38(u8 *a0, void *a1, void *a2, s32 a3, s32 arg5) {
-    s32 cfg = (s32)&g_menuDisplayCfg;
-    *(u8 *)(cfg + 0x10) = 0x55;
-    *(u8 *)(cfg + 0x11) = 0;
-    *(s16 *)&g_menuDisplayCfg = a3;
-    *(s16 *)(cfg + 0x04) = 0x144;
-    *(s16 *)(cfg + 0x06) = 0x1A;
-    *(u8 *)(cfg + 0x13) = 1;
-    *(u8 *)(cfg + 0x16) = 0;
-    *(u8 *)(cfg + 0x17) = 1;
-    *(s16 *)(cfg + 0x02) = arg5;
-    *(s16 *)(cfg + 0x14) = *(u16 *)(a0 + 0x3A);
-    *(s32 *)(cfg + 0x20) = (s32)(a0 + 0x28);
-    {
-        func_801EFBB4(a1, a2, func_801E7D88);
-    }
+static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+
+    cfg->iconType = ICON_HELP;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = a3;
+    cfg->windowBackgroundRect.w = 324;
+    cfg->windowBackgroundRect.h = 26;
+    cfg->columnCount = 1;
+    cfg->pageStart = 0;
+    cfg->pageEnd = 1;
+    cfg->windowBackgroundRect.y = arg5;
+    cfg->scrollOffset = a0->unk3A;
+    cfg->dataPtr = &a0->unk28;
+    return func_801EFBB4(a1, a2, func_801E7D88);
 }
 
 /**
@@ -834,6 +1055,112 @@ static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 
     return arg2;
 }
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E8598);
+static void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
+    MenuDisplayConfig *cfg;
+    void *head;
+    s32 progress;
+    s32 x;
+    s32 y;
 
-INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E8840);
+    if (arg0->unk38 != 0) {
+        head = getDisplayListHead();
+        progress = g_menuEasingTable[arg0->unk3E / 64];
+        cfg = &g_menuDisplayCfg;
+        func_801F1AFC();
+        y = 29;
+        setMenuBrightness(arg0->unk38);
+        head = func_801E7C9C(arg1, head, 24, 6, arg0->unk44);
+        head = func_801E7E38(arg0, arg1, head, 30, y);
+        y = 60;
+        if (arg0->unk51 != 0) {
+            arg2 = func_801E82B4(arg0, arg1, arg2, 88, y);
+        }
+        switch (arg0->unk45) {
+        case 0:
+            y = 176;
+            arg2 = func_801E81C8(arg1, arg2, 192, 56, ONE, func_80036EC0());
+            arg2 = func_801E7EB4(arg0, arg1, arg2, 192, y);
+            y = 56;
+            func_801F0FD0(26, 192);
+            arg2 = func_801E79C8(arg0, arg1, arg2, 26, y);
+            func_801F0FD0(0, 0);
+            break;
+        case 2:
+            if (progress < ONE) {
+                x = progress * 200 / ONE + 200;
+                cfg->pageStart = arg0->unk42;
+                cfg->pageEnd = arg0->unk43;
+                cfg->scrollOffset = arg0->unk3A;
+                cfg->dataPtr = arg0;
+                arg2 = func_801F739C(arg1, arg2, x, 60, arg0->charIdx, func_801E7B00);
+            }
+            arg2 = func_801F6C9C(arg1, arg2, 30, 56, ONE, func_80036EC0());
+            break;
+        case 1:
+        case 3:
+        case 4:
+            y = 56;
+            arg2 = func_801E79C8(arg0, arg1, arg2, 26, y);
+            break;
+        }
+        func_801F1B10();
+        storeGpuPacket(head);
+    }
+    return arg2;
+}
+
+void func_801E8840(SoundMenuState *arg0) {
+    ExtMenuCtx *ctx = func_801F179C(func_801E6748, func_801E8598);
+    AbilityEntry *ability;
+    s32 index;
+
+    func_801F0948(0);
+    if (ctx != NULL) {
+        func_801F1CAC();
+        ctx->unk20 = arg0;
+        ctx->unk44 = arg0->field_3D;
+        ctx->unk51 = 0;
+        ctx->unk38 = 0;
+        ctx->unk28 = NULL;
+        ability = func_801E2920(ctx->unk44);
+        ctx->unk45 = ability->typeField;
+        ctx->unk46 = ability->extraField - ability->bonusField + 1;
+        index = ability->bonusField;
+        ctx->unk47 = func_801E5880(ctx->unk44);
+        ctx->unk30 = g_gameState.mainData.itemSlots;
+        ctx->unk34 = &g_gameState.mainData.itemSlots[0].id;
+        switch (ctx->unk45) {
+        case 0:
+            ctx->unk52 = ITEM_SLOT_COUNT / 11;
+            loadSubOverlay(188, (s32)D_801E8E00);
+            loadSubOverlay(196, (s32)D_801E9600);
+            break;
+        case 1:
+            ctx->unk52 = ITEM_SLOT_COUNT / 11;
+            loadSubOverlay(189, (s32)D_801E8E00);
+            loadSubOverlay(197, (s32)D_801E9600);
+            break;
+        case 3:
+            ctx->unk52 = ITEM_SLOT_COUNT / 11;
+            loadSubOverlay(191, (s32)D_801E8E00);
+            loadSubOverlay(199, (s32)D_801E9600);
+            break;
+        case 2:
+            ctx->unk52 = ITEM_SLOT_COUNT / 11;
+            loadSubOverlay(190, (s32)D_801E8E00);
+            loadSubOverlay(198, (s32)D_801E9600);
+            break;
+        case 4:
+            func_801E6060(ctx);
+            loadSubOverlay(192, (s32)D_801E8E00);
+            loadSubOverlay(200, (s32)D_801E9600);
+            ctx->unk30 = D_801E8C20;
+            break;
+        }
+        ctx->unk24 = D_801E8E00;
+        ctx->unk24 += index;
+        ctx->unk3E = ONE;
+        func_801E6748(ctx);
+    }
+    func_801F7B60();
+}
