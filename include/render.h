@@ -14,6 +14,8 @@ extern void setVsyncCallback(SoundCallback callback);
 /** @brief Install @p callback as the hook that brings the scene's sound back. */
 extern void setDrawCallback(SoundCallback callback);
 
+s32 popcount(s32);
+s32 findNthSetBit(s32, s32);
 void setRenderFlag(u8 val);
 void dispatchDrawCallback(void);
 void SetModeBit0(void);
