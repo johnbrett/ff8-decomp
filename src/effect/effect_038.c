@@ -21,7 +21,7 @@ extern s16 D_801B171C;
 
 void func_801A99F8(EffectEntity *arg0);
 void func_801A9AB8(EffectEntity *arg0);
-static void func_801A9BA4(EffectEntity *arg0);
+static void func_801A9BA4(EffectEntity *unused);
 static void func_801A6EAC(EffectEntity *arg0);
 static void func_801A6F10(EffectEntity *arg0);
 static void func_801A758C(EffectEntity *arg0);
@@ -207,7 +207,7 @@ INCLUDE_ASM("asm/ovl/effect_038/nonmatchings/effect_038", func_801A99F8);
 
 INCLUDE_ASM("asm/ovl/effect_038/nonmatchings/effect_038", func_801A9AB8);
 
-static void func_801A9BA4(EffectEntity *arg0) {
+static void func_801A9BA4(EffectEntity *unused) {
 }
 
 static s32 func_801A9BAC(EffectEntity *arg0) {
