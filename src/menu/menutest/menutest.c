@@ -26,7 +26,7 @@
  * tick/draw callbacks).
  */
 typedef struct {
-    /** 0x00 */ s32 pad00[4];
+    /** 0x00 */ u8 pad00[0x10];
     /* 0x10 */ u16 state;
     /* 0x12 */ u8 pad12[0xE];
     /* 0x20 */ u8 *text;         /**< Text drawn centred in the bottom panel. */
@@ -557,10 +557,13 @@ restart:
             *statePtr = 27;
         }
         break;
-    case 27:
-        func_801F18FC(state->pad00);
+    case 27: {
+        void *task = state;
+
+        func_801F18FC(task);
         func_801F0BB0();
         break;
+    }
     }
     func_801F1DB0(state->intensity);
     setTextBrightness(state->intensity);
