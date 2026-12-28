@@ -50,8 +50,8 @@ void func_801E6B3C(u8 *a0, void *a1, void *a2, s32 a3, s32 arg4);
 void func_801E6C84(s32 a0, s32 a1);
 
 /** @brief Render a GF ability/compatibility entry. */
-void func_801E6D20(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg4,
-                   volatile unsigned int arg5, s32 arg6, u16 arg7, s32 arg8);
+void func_801E6D20(void *ot, void *prim, s32 x, s32 y, s32 arg4,
+                   volatile u32 charId, s32 arg6, u16 arg7, s32 arg8);
 
 /** @brief Refresh the cached GF availability list. */
 void func_801E7C20(s32 unused);
