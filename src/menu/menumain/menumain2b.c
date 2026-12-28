@@ -2504,20 +2504,20 @@ s32 func_801F7394(s32 a0) {
  * Sets up g_menuDisplayCfg rendering params (icon 0x4A), then renders
  * the list, scroll indicator, and footer/help text.
  */
-void *func_801F739C(void *a0, void *a1, s32 a2, s32 a3, s32 a4, MenuRowCallback a5) {
+void *func_801F739C(void *ot, void *prim, s32 x, s32 y, s32 a4, MenuRowCallback drawRowCallback) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
 
     cfg->iconType = ICON_MAGIC;
     cfg->iconSubType = 0;
-    cfg->windowBackgroundRect.x = a2;
+    cfg->windowBackgroundRect.x = x;
     cfg->windowBackgroundRect.w = 154;
-    cfg->windowBackgroundRect.y = a3;
+    cfg->windowBackgroundRect.y = y;
     cfg->windowBackgroundRect.h = 64;
     cfg->columnCount = 4;
     cfg->itemId = a4;
-    a1 = func_801F5F30(a0, a1, a2 + 36, a3, g_menuTint[MENU_TINT_NORMAL], cfg->pageStart);
-    a1 = func_801F5F60(a0, a1, g_menuTint[MENU_TINT_NORMAL], 3);
-    return func_801EFBB4(a0, a1, a5);
+    prim = func_801F5F30(ot, prim, x + 36, y, g_menuTint[MENU_TINT_NORMAL], cfg->pageStart);
+    prim = func_801F5F60(ot, prim, g_menuTint[MENU_TINT_NORMAL], 3);
+    return func_801EFBB4(ot, prim, drawRowCallback);
 }
 
 s32 func_801F7454(s32 charId, s32 magicId, s32 amount) {

@@ -92,12 +92,12 @@ static s32 func_801E6458(ExtMenuCtx *arg0, s32 arg1, s32 arg2);
 static void *func_801E81C8(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4, u16 arg5);
 static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 arg4);
 static s32 func_801E64B4(ExtMenuCtx *arg0);
-static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
-static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
-static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4);
-static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4);
-static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5);
-void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2);
+static void *func_801E76D4(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E7858(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E79C8(ExtMenuCtx *arg0, void *ot, void *prim, s32 x, s32 y);
+static void *func_801E7B00(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4);
+static void *func_801E7E38(ExtMenuCtx *a0, void *ot, void *prim, s32 a3, s32 arg5);
+void *func_801E8598(ExtMenuCtx *arg0, void *ot, void *prim);
 
 /**
  * @brief Clear 8 bytes of extension state at D_801E8C10.
@@ -699,7 +699,7 @@ L3:
     return v0;
 }
 
-static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+static void *func_801E76D4(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
     ExtMenuCtx *ctx = cfg->dataPtr;
     ItemSlot *slot = &ctx->unk30[arg2 * 11 + arg3];
@@ -715,23 +715,23 @@ static void *func_801E76D4(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4)
     u8 *text;
 
     if (id == 0 || count == 0) {
-        return arg1;
+        return prim;
     }
     color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
     offsetX = arg4 + 13;
     x = cfg->windowBackgroundRect.x + offsetX;
     offsetY = arg3 * 13 + 9;
     y = cfg->windowBackgroundRect.y + offsetY;
-    arg1 = drawIcon(arg0, arg1, func_801F6B28(id) + ICON_ITEM_TYPE_0, x, y - 2, g_menuTint[MENU_TINT_NORMAL]);
+    prim = drawIcon(ot, prim, func_801F6B28(id) + ICON_ITEM_TYPE_0, x, y - 2, g_menuTint[MENU_TINT_NORMAL]);
     text = getItemName(id);
     textX = x + 13;
     textY = y;
-    arg1 = func_801F0FEC(arg0, arg1, textX, textY, text, color);
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
     textX = x + 145;
-    return drawNumberMenuTint(arg0, arg1, (y << 16) | (textX & 0xFFFF), count, color);
+    return drawNumberMenuTint(ot, prim, (y << 16) | (textX & 0xFFFF), count, color);
 }
 
-static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+static void *func_801E7858(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
     ExtMenuCtx *ctx = cfg->dataPtr;
     ItemSlot *slot = &ctx->unk30[arg2 * 11 + arg3];
@@ -747,23 +747,23 @@ static void *func_801E7858(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4)
     u8 *text;
 
     if (id == 0 || count == 0) {
-        return arg1;
+        return prim;
     }
     color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
     offsetX = arg4 + 13;
     x = cfg->windowBackgroundRect.x + offsetX;
     offsetY = arg3 * 13 + 9;
     y = cfg->windowBackgroundRect.y + offsetY;
-    arg1 = drawIcon(arg0, arg1, ICON_CARD, x, y, g_menuTint[MENU_TINT_NORMAL]);
+    prim = drawIcon(ot, prim, ICON_CARD, x, y, g_menuTint[MENU_TINT_NORMAL]);
     text = func_80023A54(id - 1);
     textX = x + 13;
     textY = y;
-    arg1 = func_801F0FEC(arg0, arg1, textX, textY, text, color);
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
     textX = x + 145;
-    return drawNumberMenuTint(arg0, arg1, (y << 16) | (textX & 0xFFFF), count, color);
+    return drawNumberMenuTint(ot, prim, (y << 16) | (textX & 0xFFFF), count, color);
 }
 
-static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s32 arg4) {
+static void *func_801E79C8(ExtMenuCtx *arg0, void *ot, void *prim, s32 x, s32 y) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
     s32 offset;
 
@@ -777,26 +777,22 @@ static void *func_801E79C8(ExtMenuCtx *arg0, void *arg1, void *arg2, s32 arg3, s
     cfg->windowBackgroundRect.w = 166;
     cfg->windowBackgroundRect.h = 160;
     cfg->iconSubType = 0;
-    cfg->windowBackgroundRect.x = arg3;
-    cfg->windowBackgroundRect.y = arg4;
+    cfg->windowBackgroundRect.x = x;
+    cfg->windowBackgroundRect.y = y;
     cfg->columnCount = 11;
     cfg->pageStart = arg0->unk42;
     cfg->pageEnd = arg0->unk43;
     cfg->scrollOffset = arg0->unk3A;
     cfg->dataPtr = arg0;
     if (arg0->unk52 >= 2) {
-        arg2 = func_801F5EFC(arg1, arg2, arg3 + offset, arg4, g_menuTint[MENU_TINT_NORMAL], arg0->unk42);
-        arg2 = func_801F5F60(arg1, arg2, g_menuTint[MENU_TINT_NORMAL], 3);
+        prim = func_801F5EFC(ot, prim, x + offset, y, g_menuTint[MENU_TINT_NORMAL], arg0->unk42);
+        prim = func_801F5F60(ot, prim, g_menuTint[MENU_TINT_NORMAL], 3);
     }
-    if (arg0->unk45 == 4) {
-        arg2 = func_801EFBB4(arg1, arg2, func_801E7858);
-    } else {
-        arg2 = func_801EFBB4(arg1, arg2, func_801E76D4);
-    }
-    return arg2;
+    prim = arg0->unk45 == 4 ? func_801EFBB4(ot, prim, func_801E7858) : func_801EFBB4(ot, prim, func_801E76D4);
+    return prim;
 }
 
-static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
+static void *func_801E7B00(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4) {
     s32 id = arg2 * 4 + arg3;
     ExtMenuCtx *ctx = g_menuDisplayCfg.dataPtr;
     s32 charIdx = g_menuDisplayCfg.itemId;
@@ -815,16 +811,16 @@ static void *func_801E7B00(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4)
         if (func_801F1CE8(charIdx, id)) {
             textX = x + 97;
             textY = y + 7;
-            arg1 = drawIcon(arg0, arg1, ICON_JUNCTION_MARK, textX, textY, g_menuTint[MENU_TINT_NORMAL]);
+            prim = drawIcon(ot, prim, ICON_JUNCTION_MARK, textX, textY, g_menuTint[MENU_TINT_NORMAL]);
         }
         color = func_801E76A8(func_801E5B88(ctx->unk45, ctx->unk24, ctx->unk46, id, count, ctx->unk47));
         textX = x + 12;
         textY = y + 7;
-        arg1 = func_801F0FEC(arg0, arg1, textX, textY, getMagicNamePtr(id), color);
+        prim = func_801F0FEC(ot, prim, textX, textY, getMagicNamePtr(id), color);
         textX = x + 142;
-        arg1 = drawNumberMenuTint(arg0, arg1, (textY << 16) | (textX & 0xFFFF), count, color);
+        prim = drawNumberMenuTint(ot, prim, (textY << 16) | (textX & 0xFFFF), count, color);
     }
-    return arg1;
+    return prim;
 }
 
 static void *func_801E7C9C(void *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4) {
@@ -875,12 +871,10 @@ INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E7D88);
  * a0+0x3A, then calls func_801EFBB4 with func_801E7D88 as the render callback.
  *
  * @param a0 Pointer to source data structure
- * @param a1 First callback parameter (passed as a0 to func_801EFBB4)
- * @param a2 Second callback parameter (passed as a1 to func_801EFBB4)
  * @param a3 X position for the display configuration
  * @param arg5 Y position for the display configuration
  */
-static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5) {
+static void *func_801E7E38(ExtMenuCtx *a0, void *ot, void *prim, s32 a3, s32 arg5) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
 
     cfg->iconType = ICON_HELP;
@@ -894,7 +888,7 @@ static void *func_801E7E38(ExtMenuCtx *a0, void *a1, void *a2, s32 a3, s32 arg5)
     cfg->windowBackgroundRect.y = arg5;
     cfg->scrollOffset = a0->unk3A;
     cfg->dataPtr = &a0->unk28;
-    return func_801EFBB4(a1, a2, func_801E7D88);
+    return func_801EFBB4(ot, prim, func_801E7D88);
 }
 
 /**
@@ -1033,7 +1027,7 @@ static void *func_801E82B4(ExtMenuCtx *arg0, u32 *ot, void *arg2, s32 arg3, s32 
     return arg2;
 }
 
-void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
+void *func_801E8598(ExtMenuCtx *arg0, void *ot, void *prim) {
     MenuDisplayConfig *cfg;
     void *head;
     s32 progress;
@@ -1047,20 +1041,20 @@ void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
         func_801F1AFC();
         y = 29;
         setMenuBrightness(arg0->unk38);
-        head = func_801E7C9C(arg1, head, 24, 6, arg0->unk44);
-        head = func_801E7E38(arg0, arg1, head, 30, y);
+        head = func_801E7C9C(ot, head, 24, 6, arg0->unk44);
+        head = func_801E7E38(arg0, ot, head, 30, y);
         y = 60;
         if (arg0->unk51 != 0) {
-            arg2 = func_801E82B4(arg0, arg1, arg2, 88, y);
+            prim = func_801E82B4(arg0, ot, prim, 88, y);
         }
         switch (arg0->unk45) {
         case 0:
             y = 176;
-            arg2 = func_801E81C8(arg1, arg2, 192, 56, ONE, func_80036EC0());
-            arg2 = func_801E7EB4(arg0, arg1, arg2, 192, y);
+            prim = func_801E81C8(ot, prim, 192, 56, ONE, func_80036EC0());
+            prim = func_801E7EB4(arg0, ot, prim, 192, y);
             y = 56;
             func_801F0FD0(26, 192);
-            arg2 = func_801E79C8(arg0, arg1, arg2, 26, y);
+            prim = func_801E79C8(arg0, ot, prim, 26, y);
             func_801F0FD0(0, 0);
             break;
         case 2:
@@ -1070,21 +1064,21 @@ void *func_801E8598(ExtMenuCtx *arg0, void *arg1, void *arg2) {
                 cfg->pageEnd = arg0->unk43;
                 cfg->scrollOffset = arg0->unk3A;
                 cfg->dataPtr = arg0;
-                arg2 = func_801F739C(arg1, arg2, x, 60, arg0->charIdx, func_801E7B00);
+                prim = func_801F739C(ot, prim, x, 60, arg0->charIdx, func_801E7B00);
             }
-            arg2 = func_801F6C9C(arg1, arg2, 30, 56, ONE, func_80036EC0());
+            prim = func_801F6C9C(ot, prim, 30, 56, ONE, func_80036EC0());
             break;
         case 1:
         case 3:
         case 4:
             y = 56;
-            arg2 = func_801E79C8(arg0, arg1, arg2, 26, y);
+            prim = func_801E79C8(arg0, ot, prim, 26, y);
             break;
         }
         func_801F1B10();
         storeGpuPacket(head);
     }
-    return arg2;
+    return prim;
 }
 
 INCLUDE_ASM("asm/ovl/menuext/nonmatchings/menuext", func_801E8840);
