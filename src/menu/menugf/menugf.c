@@ -18,7 +18,9 @@
 #include "ui/icon.h"
 
 void *func_801E6A8C(void *, void *, s32, s32, s32);
-#define GF_ROWS_PER_PAGE 11
+#define GF_UNK_11 11
+#define GF_UNK_32 32
+#define GF_UNK_100 100
 #define GF_ABILITY_TYPE_1 1
 
 enum {
@@ -43,8 +45,8 @@ void *func_801E6E3C(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y, s32 
 void *func_801E7480(GfMenuContext *unused, void *ot, void *prim, s32 x, s32 y, s32 arg5);
 
 static void *func_801E70A8(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4);
-static void func_801E733C(GfMenuContext *ctx, void *ot, void *prim, s32 arg3, s32 arg4);
-static void func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y, s32 arg5);
+static void *func_801E733C(GfMenuContext *ctx, void *ot, void *prim, s32 arg3, s32 arg4);
+static void *func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y, s32 arg5);
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E5800);
 
@@ -204,7 +206,7 @@ void func_801E6D20(void *ot, void *prim, s32 x, s32 y, s32 arg4, volatile u32 ch
     arg6 = y;
     new_var4 = arg6;
     result = func_801F0FEC(ot, prim, arg4, arg6, ret, arg8);
-    func_801F4EA8(ot, ret = result, new_var2 + 0x6C, new_var4 + new_var3, arg7);
+    func_801F4EA8(ot, ret = result, new_var2 + 108, new_var4 + new_var3, arg7);
 }
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E6E3C);
@@ -229,7 +231,7 @@ static void *func_801E70A8(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4) {
     digitBase = getMenuString(11)[1];
     getMenuString(11);
     cfg = &g_menuDisplayCfg;
-    index = arg2 * GF_ROWS_PER_PAGE + arg3;
+    index = arg2 * GF_UNK_11 + arg3;
     entry = &D_801E7DD4[index];
     if (index < D_801E7E84) {
         x = cfg->windowBackgroundRect.x + arg4;
@@ -263,7 +265,7 @@ static void *func_801E70A8(void *ot, void *prim, s32 arg2, s32 arg3, s32 arg4) {
     return prim;
 }
 
-static void func_801E733C(GfMenuContext *ctx, void *ot, void *prim, s32 arg3, s32 arg4) {
+static void *func_801E733C(GfMenuContext *ctx, void *ot, void *prim, s32 arg3, s32 arg4) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
 
     cfg->iconType = ICON_ABILITY;
@@ -272,23 +274,23 @@ static void func_801E733C(GfMenuContext *ctx, void *ot, void *prim, s32 arg3, s3
     cfg->windowBackgroundRect.y = arg4 + 56;
     cfg->windowBackgroundRect.w = 216;
     cfg->windowBackgroundRect.h = 160;
-    cfg->columnCount = GF_ROWS_PER_PAGE;
+    cfg->columnCount = GF_UNK_11;
     cfg->pageStart = ctx->unk36;
     cfg->pageEnd = ctx->unk37;
     cfg->scrollOffset = ctx->unk28;
     cfg->itemId = g_gameState.gfs[ctx->unk31].learning;
 
-    if (D_801E7E84 > GF_ROWS_PER_PAGE) {
+    if (D_801E7E84 > GF_UNK_11) {
         prim = func_801F5F30(ot, prim, cfg->windowBackgroundRect.x + 40, cfg->windowBackgroundRect.y,
                             g_menuTint[MENU_TINT_NORMAL], ctx->unk36);
         prim = func_801F5F60(ot, prim, g_menuTint[MENU_TINT_NORMAL], ctx->unk36 == 0 ? GF_ARROW_FLAG_02 : GF_ARROW_FLAG_01);
     }
-    func_801EFBB4(ot, prim, func_801E70A8);
+    return func_801EFBB4(ot, prim, func_801E70A8);
 }
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E7480);
 
-static void func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y, s32 arg5) {
+static void *func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y, s32 arg5) {
     BattleGfEntry *gf = &g_battleChars.gfs[arg5];
     s32 color;
     s32 x2;
@@ -298,7 +300,7 @@ static void func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y
     color = func_801F3FB4(func_801F2240(arg5));
     x2 = x + 40;
     y2 = y + 57;
-    prim = DrawPortrait(ot, prim, arg5 + 32, x2, y2, g_menuTint[MENU_TINT_NORMAL]);
+    prim = DrawPortrait(ot, prim, arg5 + GF_UNK_32, x2, y2, g_menuTint[MENU_TINT_NORMAL]);
     x2 = x + 79;
     prim = func_801F3994(getMagicNamePtr(arg5 + BATTLE_GF_ID_BASE), ot, prim, x2, y2, color);
     y2 = y + 75;
@@ -307,14 +309,14 @@ static void func_801E77B4(GfMenuContext *ctx, void *ot, void *prim, s32 x, s32 y
     prim = func_801F3CE0(gf->hp, gf->maxHp, ot, prim, x2, y2, color);
     x2 = x + 32;
     y2 = y + 124;
-    nextExp = gf->level < 100 ? evalAbilityCurve(arg5, gf->level) - gf->exp : 0;
+    nextExp = gf->level < GF_UNK_100 ? evalAbilityCurve(arg5, gf->level) - gf->exp : 0;
     prim = func_801F3DE4(gf->exp, nextExp, ot, prim, x2, y2, DIALOG_COLOR_WHITE);
     x2 = x + 210;
     y2 = y + 59;
     prim = func_801E6E3C(ctx, ot, prim, x2, y2, arg5);
     x2 = x + 32;
     y2 = y + 170;
-    func_801E7480(ctx, ot, prim, x2, y2, arg5);
+    return func_801E7480(ctx, ot, prim, x2, y2, arg5);
 }
 
 INCLUDE_ASM("asm/ovl/menugf/nonmatchings/menugf", func_801E7988);
