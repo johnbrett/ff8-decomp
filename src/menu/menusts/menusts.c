@@ -368,7 +368,7 @@ s32 func_801E7644(s32 a0, s32 a1, u8 *a2) {
     return a0 + (a1 - rendered) / 2;
 }
 
-void *func_801E7690(func_801E62A8_arg0 *arg0, void *ot, void *prim, s32 x, s32 y, s32 unused) {
+void *func_801E7690(func_801E62A8_arg0 *ctx, void *ot, void *prim, s32 x, s32 y, s32 unused) {
     RECT rect;
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
     s32 color = DIALOG_COLOR_WHITE;
@@ -380,7 +380,7 @@ void *func_801E7690(func_801E62A8_arg0 *arg0, void *ot, void *prim, s32 x, s32 y
     s32 textY;
     s32 i;
 
-    count = g_gameState.chars[arg0->unk36].weaponId;
+    count = g_gameState.chars[ctx->unk36].weaponId;
     x += 24;
     y += 121;
     menuTint = g_menuTint[MENU_TINT_NORMAL];
@@ -530,7 +530,7 @@ static void *func_801E811C(void *arg0, void *arg1, s32 arg2, s32 arg3) {
     return arg1;
 }
 
-void *func_801E81B8(func_801E62A8_arg0 *arg0, void *ot, func_801E81B8_line *prim, s32 x, s32 y, s32 unused) {
+void *func_801E81B8(func_801E62A8_arg0 *ctx, void *ot, func_801E81B8_line *prim, s32 x, s32 y, s32 unused) {
     u8 text[128];
     MenuDisplayConfig *cfg;
     s32 color;
@@ -577,7 +577,7 @@ void *func_801E81B8(func_801E62A8_arg0 *arg0, void *ot, func_801E81B8_line *prim
             name = func_801E5848(i);
             decodeMessage(name, text, -1);
             prim = func_801F0FEC(ot, prim, textX, textY, text, color);
-            if (i == arg0->unk3A) {
+            if (i == ctx->unk3A) {
                 prim = drawIcon(ot, prim, ICON_BIG_ARROW_RIGHT, x + 100, textY - 1, g_menuTint[MENU_TINT_NORMAL]);
             }
             textX = x + 262;
