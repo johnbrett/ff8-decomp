@@ -14,18 +14,30 @@
 #include "menumain3.h"
 #include "battle_results/number.h"
 #include "ui/text.h"
+#include "ui/window.h"
+#include "kernel.h"
 
 #define FIELD_D20_FLAG_8000 0x8000
 #define D_801E954C_FLAG_01 0x01
 #define D_801E954C_FLAG_10 0x10
 #define D_801E954C_FLAG_20 0x20
+#define FIELD_D20_FLAG_0001 0x0001
+#define PERSISTENT_STATUS_FLAG_80 0x80
+#define DIALOG_COLOR_0 0
+#define RENZOKUKEN_FINISHER_COUNT 4
+#define SHOT_COUNT 8
+#define ANGELO_TRICK_COUNT 8
+#define ANGELO_BAR_WIDTH 64
+#define ANGELO_BAR_COLOR 0x402C2CFF
+#define PORTRAIT_ANGELO 15
 
 typedef struct {
     /** 0x00 */ u8 pad00[46];
     /** 0x2E */ u16 unk2E[4];
-    /** 0x36 */ u8 pad36[3];
+    /** 0x36 */ u8 unk36;
+    /** 0x37 */ u8 pad37[2];
     /** 0x39 */ u8 unk39;
-    /** 0x3A */ u8 pad3A;
+    /** 0x3A */ s8 unk3A;
     /** 0x3B */ s8 unk3B;
 } func_801E62A8_arg0;
 
@@ -37,6 +49,18 @@ typedef struct {
     /** 0x08 */ u16 unk8;
 } func_801E8A08_entry;
 
+typedef struct {
+    /** 0x00 */ u32 tag;
+    /** 0x04 */ u32 color;
+    /** 0x08 */ s16 x0;
+    /** 0x0A */ s16 y0;
+    /** 0x0C */ s16 x1;
+    /** 0x0E */ s16 y1;
+} func_801E81B8_line;
+
+extern MItemEntry D_801E9648[];
+extern u8 D_801EA284[];
+extern u8 D_801EA28C;
 extern func_801E8A08_entry D_801E954C[];
 extern StatusEntry D_801E95A8[];
 
@@ -65,7 +89,7 @@ static s32 func_801E5800(s32 a0) {
  * @param index Status entry index.
  * @return Type byte.
  */
-u8 func_801E582C(s32 index) {
+s32 func_801E582C(s32 index) {
     MenustsStatusEntry *entry = D_801E9964;
     entry += index;
     return entry->type;
@@ -344,9 +368,147 @@ s32 func_801E7644(s32 a0, s32 a1, u8 *a2) {
     return a0 + (a1 - rendered) / 2;
 }
 
-INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E7690);
+void *func_801E7690(func_801E62A8_arg0 *arg0, void *ot, void *prim, s32 x, s32 y, s32 unused) {
+    RECT rect;
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    s32 color = DIALOG_COLOR_WHITE;
+    s32 count;
+    s32 learned;
+    s32 menuTint;
+    u8 *text;
+    s32 textX;
+    s32 textY;
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E7B20);
+    count = g_gameState.chars[arg0->unk36].weaponId;
+    x += 24;
+    y += 121;
+    menuTint = g_menuTint[MENU_TINT_NORMAL];
+    learned = g_kernel.weapons[count].renzokukenFinishers;
+    count = 0;
+    if (func_801F79F8(SEALED_LIMIT_BREAK)) {
+        color = DIALOG_COLOR_GRAY;
+    }
+    for (i = 0; i < RENZOKUKEN_FINISHER_COUNT; i++) {
+        if (learned & (1 << i)) {
+            textX = x + 24 + (count % 2) * 160;
+            textY = y + 43 + (count / 2) * 16;
+            text = getRenzokukenFinisherName(i);
+            prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+            count++;
+        }
+    }
+    color = DIALOG_COLOR_WHITE;
+    prim = drawIcon(ot, prim, ICON_SPECIAL, x, y + 34, menuTint);
+    textX = x + 24;
+    textY = y + 4;
+    text = func_801E58D0(8);
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+    text = func_801E58D0(10);
+    textX = func_801E7644(x + 192, 72, text);
+    color = (g_gameState.mainData.fieldD20 & FIELD_D20_FLAG_0001) ? DIALOG_COLOR_WHITE : DIALOG_COLOR_GRAY;
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+    textX = func_801E7644(x + 264, 72, text);
+    color = (color == DIALOG_COLOR_WHITE) ? DIALOG_COLOR_GRAY : DIALOG_COLOR_WHITE;
+    prim = func_801F0FEC(ot, prim, textX, textY, func_801E58D0(11), color);
+    color = DIALOG_COLOR_WHITE;
+    if (g_gameState.mainData.fieldD20 & FIELD_D20_FLAG_0001) {
+        color = DIALOG_COLOR_0;
+    }
+    textX = x + 24;
+    textY = y + 21;
+    text = func_801E58D0(15);
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+    text = func_801E58D0(10);
+    textX = func_801E7644(x + 192, 72, text);
+    if (color != DIALOG_COLOR_0) {
+        color = !(g_gameState.mainData.fieldD20 & FIELD_D20_FLAG_8000) ? DIALOG_COLOR_WHITE : DIALOG_COLOR_GRAY;
+    }
+    prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+    textX = func_801E7644(x + 264, 72, text);
+    if (color != DIALOG_COLOR_0) {
+        color = (color == DIALOG_COLOR_WHITE) ? DIALOG_COLOR_GRAY : DIALOG_COLOR_WHITE;
+    }
+    prim = func_801F0FEC(ot, prim, textX, textY, func_801E58D0(11), color);
+    rect.x = x;
+    rect.y = y;
+    rect.w = 192;
+    rect.h = 18;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x + 192;
+    rect.w = 72;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x + 264;
+    rect.w = 72;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x;
+    rect.y = y + 17;
+    rect.w = 192;
+    rect.h = 18;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x + 192;
+    rect.w = 72;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x + 264;
+    rect.w = 72;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    rect.x = x;
+    rect.y = y + 34;
+    rect.w = 336;
+    rect.h = 78;
+    prim = func_8002B898(ot, prim, &rect, menuTint);
+    cfg->iconType = ICON_NONE;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = x;
+    cfg->windowBackgroundRect.y = y;
+    cfg->windowBackgroundRect.w = 336;
+    cfg->windowBackgroundRect.h = 95;
+    return prim;
+}
+
+void *func_801E7B20(void *unused, void *ot, void *prim, s32 x, s32 y, s32 unused2) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    s32 color = DIALOG_COLOR_WHITE;
+    s32 count = 0;
+    u32 learned = g_gameState.mainData.limitBreaks.irvineLimits;
+    s32 iconId;
+    u8 quantity;
+    s32 textX;
+    s32 textY;
+    s32 i;
+
+    x += 24;
+    y += 96;
+    if (func_801F79F8(SEALED_LIMIT_BREAK)) {
+        color = DIALOG_COLOR_GRAY;
+    }
+    for (i = 0; i < SHOT_COUNT; i++) {
+        if (learned & (1 << i)) {
+            textX = x + 25;
+            textY = y + 8;
+            textY += count * 13;
+            prim = func_801F0FEC(ot, prim, textX, textY, getShotName(i), color);
+            textX = x + 172;
+            iconId = D_801E9648[i + D_801EA28C].type;
+            iconId = D_801F7F98[iconId];
+            prim = drawIcon(ot, prim, iconId + ICON_ITEM_TYPE_0, textX, textY - 2, g_menuTint[MENU_TINT_NORMAL]);
+            textX = x + 186;
+            prim = func_801F0FEC(ot, prim, textX, textY, getItemName(i + D_801EA28C), color);
+            textX = x + 321;
+            textX = (textY << 16) | (textX & 0xFFFF);
+            quantity = D_801EA284[i];
+            prim = drawNumberMenuTint(ot, prim, textX, quantity, color);
+            count++;
+        }
+    }
+    cfg->iconType = ICON_SPECIAL;
+    cfg->windowBackgroundRect.w = 336;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = x;
+    cfg->windowBackgroundRect.y = y;
+    cfg->windowBackgroundRect.h = 120;
+    return prim;
+}
 
 INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E7D04);
 
@@ -368,7 +530,97 @@ static void *func_801E811C(void *arg0, void *arg1, s32 arg2, s32 arg3) {
     return arg1;
 }
 
-INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E81B8);
+void *func_801E81B8(func_801E62A8_arg0 *arg0, void *ot, func_801E81B8_line *prim, s32 x, s32 y, s32 unused) {
+    u8 text[128];
+    MenuDisplayConfig *cfg;
+    s32 color;
+    s32 count;
+    s32 menuTint;
+    u32 known;
+    u32 completed;
+    s32 textX;
+    s32 textY;
+    s32 total;
+    s32 width;
+    s32 last;
+    u8 *name;
+    s32 i;
+
+    if (D_801E9EE4.persistentStatus & PERSISTENT_STATUS_FLAG_80) {
+        return func_801E811C(ot, prim, x, y);
+    }
+    x += 24;
+    y += 97;
+    cfg = &g_menuDisplayCfg;
+    color = DIALOG_COLOR_WHITE;
+    menuTint = g_menuTint[MENU_TINT_NORMAL];
+    textX = x + 16;
+    textY = y + 12;
+    prim = DrawPortraitNormalTint(ot, prim, PORTRAIT_ANGELO, textX, textY);
+    name = g_gameState.angeloName;
+    textY = y + 66;
+    prim = func_801F0FEC(ot, prim, textX, textY, name, color);
+    count = 0;
+    known = g_gameState.mainData.limitBreaks.angeloKnown;
+    completed = g_gameState.mainData.limitBreaks.angeloCompleted;
+    for (i = 0; i < ANGELO_TRICK_COUNT; i++) {
+        if ((known | completed) & (1 << i)) {
+            color = (completed & (1 << i)) ? DIALOG_COLOR_WHITE : DIALOG_COLOR_GRAY;
+            if (func_801F79F8(SEALED_LIMIT_BREAK)) {
+                color = DIALOG_COLOR_GRAY;
+            }
+            if (g_gameState.mainData.partyLockFlag & PARTY_LOCK_FLAG_10) {
+                color = DIALOG_COLOR_0;
+            }
+            textX = x + 112;
+            textY = y + 9 + count * 13;
+            name = func_801E5848(i);
+            decodeMessage(name, text, -1);
+            prim = func_801F0FEC(ot, prim, textX, textY, text, color);
+            if (i == arg0->unk3A) {
+                prim = drawIcon(ot, prim, ICON_BIG_ARROW_RIGHT, x + 100, textY - 1, g_menuTint[MENU_TINT_NORMAL]);
+            }
+            textX = x + 262;
+            textY = y + 15 + count * 13;
+            width = g_gameState.mainData.limitBreaks.angeloPoints[i];
+            total = func_801E582C(i);
+            width = total - width;
+            width = width * ANGELO_BAR_WIDTH / total;
+            if (g_gameState.mainData.limitBreaks.angeloPoints[i] != 0) {
+                width = CLAMP(width, 0, ANGELO_BAR_WIDTH - 1);
+            } else {
+                width = CLAMP(width, 0, ANGELO_BAR_WIDTH);
+            }
+            if (completed & (1 << i)) {
+                width = ANGELO_BAR_WIDTH;
+            }
+            if (width != 0) {
+                last = width - 1;
+                setLineF2(prim);
+                prim->color = ANGELO_BAR_COLOR;
+                setXY2(prim, textX, textY, textX + last, textY);
+                addPrimFast(ot, prim);
+                prim++;
+                setLineF2(prim);
+                prim->color = ANGELO_BAR_COLOR;
+                setXY2(prim, textX, textY + 1, textX + last, textY + 1);
+                addPrimFast(ot, prim);
+                prim++;
+            }
+            textX = x + 254;
+            textY = y + 13 + count * 13;
+            prim = func_801F4D70(ot, prim, textX, textY, ANGELO_BAR_WIDTH, menuTint);
+            count++;
+        }
+    }
+    cfg->iconType = ICON_SPECIAL;
+    cfg->windowBackgroundRect.w = 336;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = x;
+    cfg->windowBackgroundRect.y = y;
+    cfg->windowBackgroundRect.h = 119;
+    return prim;
+}
 
 INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E8598);
 
