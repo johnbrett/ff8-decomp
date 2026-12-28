@@ -29,7 +29,7 @@
 #define ANGELO_TRICK_COUNT 8
 #define ANGELO_BAR_WIDTH 64
 #define ANGELO_BAR_COLOR 0x402C2CFF
-#define PORTRAIT_ANGELO 15
+#define PORTRAIT_15 15
 
 typedef struct {
     /** 0x00 */ u8 pad00[46];
@@ -556,7 +556,7 @@ void *func_801E81B8(func_801E62A8_arg0 *ctx, void *ot, func_801E81B8_line *prim,
     menuTint = g_menuTint[MENU_TINT_NORMAL];
     textX = x + 16;
     textY = y + 12;
-    prim = DrawPortraitNormalTint(ot, prim, PORTRAIT_ANGELO, textX, textY);
+    prim = DrawPortraitNormalTint(ot, prim, PORTRAIT_15, textX, textY);
     name = g_gameState.angeloName;
     textY = y + 66;
     prim = func_801F0FEC(ot, prim, textX, textY, name, color);
