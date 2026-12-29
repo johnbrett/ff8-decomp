@@ -106,6 +106,6 @@ void func_800B3650(MATRIX *m);
  * @param slot One 0x9C-byte battle entity record; the effect overlays hold a
  *             struct view of it, battle indexes @c D_800EF2D0 by stride.
  */
-void func_800B3960(void *slot, s32 id, s32 arg2, SVECTOR *out);
+void func_800B3960(void *slot, s32 id, s32 arg2, void *out);
 
 #endif /* BC_OBJECT9_H */
