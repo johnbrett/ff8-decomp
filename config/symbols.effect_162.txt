@@ -1,0 +1,6 @@
+func_801B1C80 = 0x801B1C80; // type:func size:0x3CC
+func_801B4BA0 = 0x801B4BA0; // type:func size:0x420
+D_801E10C8 = 0x801E10C8; // size:0x1AC
+D_801E14F0 = 0x801E14F0; // size:0x1AC
+D_801E937C = 0x801E937C; // size:0x4
+D_801E96F8 = 0x801E96F8; // size:0x780

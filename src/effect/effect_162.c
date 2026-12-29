@@ -4,9 +4,18 @@
  */
 #include "common.h"
 #include "battle.h"
+#include "battle/bc_object8.h"
 #include "battle/bc_object9.h"
 #include "battle/bc_object15.h"
 #include "psxsdk/libc.h"
+
+#define FUNC_801B1C80_UNK_LIMIT_2 2
+#define FUNC_801B1C80_UNK_COUNT_10 10
+#define FUNC_801B1C80_UNK_LIMIT_16 16
+#define FUNC_801B4BA0_UNK_LIMIT_7 7
+#define FUNC_801B4BA0_UNK_COUNT_5 5
+#define FUNC_801B4BA0_UNK_LIMIT_16 16
+
 
 #define D_801E96F8_COUNT 80
 #define D_801E96F8_UNK01 0x1
@@ -20,7 +29,7 @@ typedef struct {
 } D_801E96F8_Struct;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[12];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
     /** 0x0E */ s16 unk0E;
     /** 0x10 */ SVECTOR unk10;
@@ -94,8 +103,8 @@ static s32 func_801B1C80(func_801B1C80_arg0 *arg0) {
     if (D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200)) {
         return 0;
     }
-    if (arg0->unk0C >= 1 && arg0->unk0C <= 2) {
-        for (i = 0; i < 10; i++) {
+    if (arg0->unk0C >= 1 && arg0->unk0C <= FUNC_801B1C80_UNK_LIMIT_2) {
+        for (i = 0; i < FUNC_801B1C80_UNK_COUNT_10; i++) {
             for (j = 0; j < D_801E96F8_COUNT && D_801E96F8[j].unk00; j++) {
             }
             if (j >= D_801E96F8_COUNT) {
@@ -119,7 +128,7 @@ static s32 func_801B1C80(func_801B1C80_arg0 *arg0) {
         }
     }
     arg0->unk0C++;
-    if (arg0->unk0C < 16 || active) {
+    if (arg0->unk0C < FUNC_801B1C80_UNK_LIMIT_16 || active) {
         return 0;
     }
     return 2;
@@ -186,8 +195,8 @@ static s32 func_801B4BA0(func_801B1C80_arg0 *arg0) {
     if (D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200)) {
         return 0;
     }
-    if (arg0->unk0C >= 0 && arg0->unk0C < 7) {
-        for (i = 0; i < 5; i++) {
+    if (arg0->unk0C >= 0 && arg0->unk0C < FUNC_801B4BA0_UNK_LIMIT_7) {
+        for (i = 0; i < FUNC_801B4BA0_UNK_COUNT_5; i++) {
             for (j = 0; j < D_801E96F8_COUNT && D_801E96F8[j].unk00; j++) {
             }
             if (j >= D_801E96F8_COUNT) {
@@ -212,7 +221,7 @@ static s32 func_801B4BA0(func_801B1C80_arg0 *arg0) {
         }
     }
     arg0->unk0C++;
-    if (arg0->unk0C < 16 || active) {
+    if (arg0->unk0C < FUNC_801B4BA0_UNK_LIMIT_16 || active) {
         return 0;
     }
     return 2;
