@@ -6,6 +6,16 @@
 #include "effect.h"
 #include "battle/bc_object16.h"
 
+#define FUNC_801A0FF0_UNK_COUNT_20 20
+
+#define FUNC_801A016C_UNK_COUNT_20 20
+#define FUNC_801A016C_UNK_LIMIT_128 128
+#define FUNC_801A016C_UNK_LIMIT_31 31
+#define FUNC_801A0320_UNK_LIMIT_7 7
+
+#define D_801CD71C_COUNT 60
+#define D_801CE16C_COUNT 32
+
 #define EFFECT_102_PRIM_BUFFER_SIZE 32768
 #define EFFECT_102_TASK_FLAG_UNK01 0x1
 #define EFFECT_102_PRIM_FLAG_UNK01 0x1
@@ -32,12 +42,12 @@ typedef struct {
 } func_801A0FF0_unk0C;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[0xC];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ func_801A0FF0_unk0C unk0C;
 } func_801A0FF0_arg0;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[0xC];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
     /** 0x0E */ u8 unk0E;
     /** 0x0F */ u8 unk0F;
@@ -49,9 +59,9 @@ typedef struct {
 } func_801A016C_arg0;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[0xC];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
-    /** 0x0E */ u8 pad0E[0x10 - 0xE];
+    /** 0x0E */ u8 pad0E[2];
     /** 0x10 */ SVECTOR unk10;
 } func_801A0320_arg0;
 
@@ -60,12 +70,12 @@ typedef struct {
     /** 0x02 */ s16 unk02;
     /** 0x04 */ BattleEffectSlot *unk04;
     /** 0x08 */ SVECTOR unk08;
-    /** 0x10 */ func_801A016C_arg0 *unk10[20];
+    /** 0x10 */ func_801A016C_arg0 *unk10[FUNC_801A0FF0_UNK_COUNT_20];
 } func_801A0764_unk0C;
 
 typedef struct {
     /** 0x00 */ u16 unk00;
-    /** 0x02 */ u8 pad02[0xC - 0x2];
+    /** 0x02 */ u8 unk02[10];
     /** 0x0C */ func_801A0764_unk0C unk0C;
 } func_801A0764_arg0;
 
@@ -83,8 +93,8 @@ extern func_800B2A00_arg0 D_801CD588;
 extern EffectAnimSet *D_801CD59C;
 extern func_801A0FF0_arg0 D_801CD5AC;
 extern func_801A0764_arg0 D_801CD5CC[EFFECT_102_TASK_COUNT];
-extern func_801A016C_arg0 D_801CD71C[60];
-extern func_801A0320_arg0 D_801CE16C[32];
+extern func_801A016C_arg0 D_801CD71C[D_801CD71C_COUNT];
+extern func_801A0320_arg0 D_801CE16C[D_801CE16C_COUNT];
 extern u8 *D_801CE46C;
 extern u8 *D_801CE470;
 
@@ -96,8 +106,7 @@ static s32 func_801A0320(func_801A0320_arg0 *arg0);
 static s32 func_801A03CC(SVECTOR *arg0, s16 arg1, s32 arg2, s32 arg3, u32 *arg4, s32 arg5, s32 arg6);
 static s32 func_801A0508(SVECTOR *arg0, s32 arg1, s32 arg2, s32 arg3, u32 *arg4, s32 arg5, s32 arg6);
 static s32 func_801A0644(SVECTOR *arg0, s32 arg1, s32 arg2, s32 arg3, u32 *arg4, s32 arg5, s32 arg6);
-static inline void func_801A0FF0_inline(func_801A0FF0_arg0 *arg0);
-static s32 func_801A0FF0(func_801A0FF0_arg0 *arg0);
+s32 func_801A0FF0(func_801A0FF0_arg0 *arg0);
 static void *func_801A1258(EffectAnimSet *arg0);
 
 INCLUDE_ASM("asm/ovl/effect_102/nonmatchings/effect_102", func_801A0000);
@@ -130,7 +139,7 @@ static s32 func_801A016C(func_801A016C_arg0 *arg0) {
         prim = func_800B3698(sizeof(BattleSpritePrim));
         func_800C96E4(&arg0->unk10, ONE, -ONE / 4);
         prim->anim = &D_801CAA68;
-        prim->frame = arg0->unk0F % 20;
+        prim->frame = arg0->unk0F % FUNC_801A016C_UNK_COUNT_20;
         prim->colour.r = prim->colour.g = prim->colour.b = arg0->unk28;
         prim->flags = BATTLE_SPRITE_FLAG_COLOUR;
         D_801CE46C = func_800C9E10(prim, D_800FA5E8->ot, 2, D_801CE46C);
@@ -145,12 +154,12 @@ static s32 func_801A016C(func_801A016C_arg0 *arg0) {
         arg0->unk28 += arg0->unk2A;
         if (arg0->unk28 < 0) {
             arg0->unk28 = 0;
-        } else if (arg0->unk28 > 128) {
-            arg0->unk28 = 128;
+        } else if (arg0->unk28 > FUNC_801A016C_UNK_LIMIT_128) {
+            arg0->unk28 = FUNC_801A016C_UNK_LIMIT_128;
         }
     }
     arg0->unk0C++;
-    return (arg0->unk0C > 31) * 2;
+    return (arg0->unk0C > FUNC_801A016C_UNK_LIMIT_31) * 2;
 }
 
 static s32 func_801A0320(func_801A0320_arg0 *arg0) {
@@ -164,7 +173,7 @@ static s32 func_801A0320(func_801A0320_arg0 *arg0) {
     D_801CE46C = func_800C9E10(prim, D_800FA5E8->ot, 2, D_801CE46C);
     func_800B36B8(sizeof(BattleSpritePrim));
     arg0->unk0C++;
-    return (arg0->unk0C > 7) * 2;
+    return (arg0->unk0C > FUNC_801A0320_UNK_LIMIT_7) * 2;
 }
 
 static s32 func_801A03CC(SVECTOR *arg0, s16 arg1, s32 arg2, s32 arg3, u32 *arg4, s32 arg5, s32 arg6) {
@@ -265,57 +274,7 @@ static s32 func_801A0644(SVECTOR *arg0, s32 arg1, s32 arg2, s32 arg3, u32 *arg4,
 
 INCLUDE_ASM("asm/ovl/effect_102/nonmatchings/effect_102", func_801A0764);
 
-static inline void func_801A0FF0_inline(func_801A0FF0_arg0 *arg0) {
-    func_801A0764_arg0 *task;
-    BattleEffectSlot *slot;
-    s32 i;
-
-    slot = &D_800EF2D0[D_801CD59C->anims[arg0->unk0C.unk02].parts->unk000];
-    for (i = 0, task = D_801CD5CC; i < EFFECT_102_TASK_COUNT; i++, task++) {
-        if ((task->unk00 & EFFECT_102_TASK_FLAG_UNK01) && task->unk0C.unk04 == slot && task->unk0C.unk00 < 27) {
-            arg0->unk0C.unk00 = 0;
-            return;
-        }
-    }
-    task = func_800B2A84(&D_801CD568, func_801A0764);
-    func_801A0020(&task->unk0C, 0, sizeof(func_801A0764_unk0C) / sizeof(s32));
-    task->unk0C.unk02 = arg0->unk0C.unk02;
-    task->unk0C.unk04 = &D_800EF2D0[D_801CD59C->anims[task->unk0C.unk02].parts->unk000];
-    func_800B3960(task->unk0C.unk04, 241, 0, &task->unk0C.unk08);
-    arg0->unk0C.unk02++;
-}
-
-static s32 func_801A0FF0(func_801A0FF0_arg0 *arg0) {
-    s32 count0;
-    s32 count1;
-    s32 count2;
-
-    if (arg0->unk0C.unk03 == 0) {
-        arg0->unk0C.unk03 = 1;
-        return 0;
-    }
-    if (arg0->unk0C.unk04 != 0) {
-        arg0->unk0C.unk04 = 0;
-        D_801CE46C = D_801CE470;
-    } else {
-        arg0->unk0C.unk04 = 1;
-        D_801CE46C = &D_801CE470[EFFECT_102_PRIM_BUFFER_SIZE];
-    }
-    if (arg0->unk0C.unk00 == 0 && arg0->unk0C.unk02 <= D_801CD59C->anims->unk011) {
-        func_801A0FF0_inline(arg0);
-    }
-    count0 = func_800B2B68(&D_801CD568);
-    count1 = func_800B2B68(&D_801CD578);
-    count2 = func_800B2B68(&D_801CD588);
-    if (count0 == 0 && count1 == 0 && count2 == 0) {
-        return 2;
-    }
-    arg0->unk0C.unk00++;
-    if (arg0->unk0C.unk00 >= 15) {
-        arg0->unk0C.unk00 = 0;
-    }
-    return 0;
-}
+INCLUDE_ASM("asm/ovl/effect_102/nonmatchings/effect_102", func_801A0FF0);
 
 static void *func_801A1258(EffectAnimSet *arg0) {
     func_801A0FF0_arg0 *task;
@@ -326,8 +285,8 @@ static void *func_801A1258(EffectAnimSet *arg0) {
     task = func_800B2A84(&D_801CD558, func_801A0FF0);
     func_801A0020(&task->unk0C, 0, sizeof(func_801A0FF0_unk0C) / sizeof(s32));
     func_800B2A00(&D_801CD568, D_801CD5CC, sizeof(func_801A0764_arg0), EFFECT_102_TASK_COUNT);
-    func_800B2A00(&D_801CD578, D_801CD71C, sizeof(func_801A016C_arg0), 60);
-    func_800B2A00(&D_801CD588, D_801CE16C, sizeof(func_801A0320_arg0), 32);
+    func_800B2A00(&D_801CD578, D_801CD71C, sizeof(func_801A016C_arg0), D_801CD71C_COUNT);
+    func_800B2A00(&D_801CD588, D_801CE16C, sizeof(func_801A0320_arg0), D_801CE16C_COUNT);
     if (!(arg0->flags & EFFECT_ANIMSET_FLAG_LOADED)) {
         func_800C3BE0(D_801CCDAC);
         func_800BB084(D_801A1364);
