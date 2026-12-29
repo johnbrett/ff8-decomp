@@ -15,6 +15,7 @@
 
 #include "battle.h"
 #include "common.h"
+#include "menu.h"
 
 /* ======================================================================== */
 /* Public typedefs/structs                                                  */
@@ -47,7 +48,7 @@ typedef struct {
     /* 0x1A */ u16 pageReturnState;    /**< State to resume when a spell-list page flip ends; the quantity editor reuses it as its cancel target. */
     /* 0x1C */ u16 promptCancelState;  /**< State to resume when a transfer prompt is cancelled. */
     /* 0x1E */ u16 messageReturnState; /**< State to resume when the timed refusal message closes. */
-    /* 0x20 */ u8 pad20[0x4];          /**< Padding; func_801EC43C stores the parent menu context pointer here (its 0x22 seeds charIdx). */
+    /** 0x20 */ MenuParentCtx *unk20;
     /** 0x24 */ u8 *itemPtr[2];
     /* 0x2C */ s16 *sortOptionList;   /**< Sort popup option table (D_801EC820, a -1 terminated list of text ids) while the popup is up, 0 once it is closed. */
     /* 0x30 */ s16 sortPopupSlide;     /**< Sort popup slide, stepped by 0x100 from 0 (closed) to 0x1000 (open). */
@@ -91,7 +92,7 @@ typedef struct {
     /* 0x6A */ u8 refreshHelpText;     /**< While set, a character switch re-fetches the current command's description into itemPtr. */
     /* 0x6B */ u8 pad6B[0x1];          /**< Padding; no reader in menumgc. */
     /* 0x6C */ u16 discardReturnState; /**< State to resume when the discard prompt closes. */
-    /* 0x6E */ u16 discardPromptOpen;  /**< Non-zero while the discard prompt is up; the draw callback then draws its yes/no window. */
+    /** 0x6E */ s16 discardPromptOpen;
     /* 0x70 */ s8 yesNoCursor;         /**< Cursor in the yes/no boxes: 0 accepts, 1 (the preset on open) declines. */
     /* 0x71 */ s8 sortCursor;          /**< Selected line of the Sort popup, also the option handed to func_801E64FC. */
     /* 0x72 */ s8 sortOptionCount;     /**< Number of Sort popup lines, counted from D_801EC820 at entry; it also sets the popup's height. */
@@ -128,5 +129,7 @@ extern Unk14 D_801ECF60[];
 extern Unk40 D_801ECF90[];
 extern s16 D_801ED010[];
 extern u8 D_801ED020[];           /**< Scratch buffer for the formatted prompt strings. */
+
+void func_801EC43C(MenuParentCtx *arg0);
 
 #endif /* MENUMGC_H */

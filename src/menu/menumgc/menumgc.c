@@ -1,4 +1,5 @@
 #include "battle_results/number.h"
+#include "battle_results/update.h"
 #include "snd_sfx.h"
 #include "ui/display.h"
 #include "menu_tint.h"
@@ -16,9 +17,9 @@
 #include "card.h"
 #include "menumgc.h"
 #include "numstr.h"
-#include "render.h"
 #include "psxsdk/libetc.h"
 #include "status.h"
+#include "ui/dialog.h"
 #include "ui/icon.h"
 #include "ui/text.h"
 
@@ -27,8 +28,15 @@
 #define COMMAND_FLAG_04 0x04
 #define COMMAND_FLAG_08 0x08
 
-#define PROMPT_PANEL_OT_INDEX 4
+#define ARROW_FLAG_01 0x01
+#define ARROW_FLAG_02 0x02
 
+#define PROMPT_PANEL_OT_INDEX 4
+#define MAGIC_SORT_SIZE 64
+#define MAGIC_HELP(id) GetMenuText(MENU_TEXT_TABLE_MNGRP, MNGRP1_SECTION_MAGIC, id, MENU_TEXT_HELP)
+#define MAGIC_LABEL(id) GetMenuText(MENU_TEXT_TABLE_MNGRP, MNGRP1_SECTION_MAGIC, id, MENU_TEXT_LABEL)
+
+extern u8 D_801EC830[7][MAGIC_SORT_SIZE];
 extern u8 D_801ED014;
 extern s32 popcount(s32 a0);
 
@@ -40,21 +48,26 @@ static s32 func_801E6058(s32 charIdx, s32 spellId);
 static s32 func_801E626C(s32 charA, s32 charB, s32 slotA, s32 slotB);
 s32 func_801E64FC(s32 charIdx, s32 order);
 static void func_801E66C0(MagicMenuCtx *ctx);
+static void magicMenuUpdate(MagicMenuCtx *ctx);
 static void *func_801EAF50(MagicMenuCtx *ctx, void *ot, void *prim, s32 x, s32 unused);
 static void *func_801EB0F4(MagicMenuCtx *ctx, void *arg1, void *arg2, s32 arg3, s32 arg4);
+static void *func_801EB1A0(void *ot, void *prim, s32 index, s32 unused, s32 xExtra);
+static void *func_801EB250(MagicMenuCtx *ctx, void *ot, void *prim, s32 a3, s32 arg4, u8 **unused);
 static void *func_801EB2D4(void *ot, void *prim, s32 page, s32 row, s32 xOffset);
 static void *func_801EB454(MagicMenuCtx *ctx, void *ot, void *prim, s32 x, s32 y, MenuRowCallback drawRow);
 static void *func_801EB6A4(void *ot, void *prim, s32 page, s32 row, s32 xOffset);
 static void *func_801EB80C(MagicMenuCtx *ctx, void *ot, void *prim, s32 x, s32 y);
 static void *func_801EBA68(MagicMenuCtx *ctx, u32 *ot, void *prim, s32 x, s32 y);
+static void *func_801EBBE4(MagicMenuCtx *ctx, u32 *ot, void *prim, s32 x, s32 y);
 static void func_801E6810(MagicMenuCtx *ctx, s32 a1, s32 row);
 static void func_801E6858(MagicMenuCtx *ctx, s32 a1, s32 row);
 static void func_801E6940(MagicMenuCtx *ctx, s32 a1, s32 row);
 static s32 func_801E6B8C(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
-s32 func_801E6CCC(s32 arg0);
+static s32 func_801E6CCC(s32 entityId);
 static s32 func_801E6DD0(s32 charIdx, s32 spellId, s32 targetMask);
 static u8 *func_801E6F54(s32 charIdx, s32 slot, s32 page);
 static void *func_801EBD40(MagicMenuCtx *arg0, u32 *arg1, u8 *arg2, s32 arg3, s32 arg4);
+static void *func_801EBF08(MagicMenuCtx *ctx, u32 *ot, void *prim);
 
 /**
  * @brief Format a string with escape sequence substitution.
@@ -753,18 +766,22 @@ static s32 func_801E6B8C(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     return changed;
 }
 
-/**
- * @brief Toggle a magic junction slot for a character using slot/8 division.
- *
- * Calls func_801F58EC to get the current selection, func_801F57A4 to get
- * flags. If the low bit of the flags is set, divides the selection by 8,
- * recalculates slot via func_801F5150, stores via func_801F576C, updates
- * position via func_801F5868, and returns 1. Otherwise returns 0.
- *
- * @param a0 Menu context pointer.
- * @return 1 if the junction was toggled, 0 otherwise.
- */
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801E6CCC);
+static s32 func_801E6CCC(s32 entityId) {
+    s32 maxHp;
+    s32 status;
+    s32 newCurHp;
+
+    maxHp = func_801F58EC(entityId);
+    status = func_801F57A4(entityId);
+    if (!(status & STATUS_KO)) {
+        return 0;
+    }
+
+    newCurHp = maxHp / 8;
+    func_801F576C(entityId, func_801F5150(newCurHp, maxHp, status));
+    func_801F5868(entityId, newCurHp);
+    return 1;
+}
 
 /**
  * @brief Toggle a magic junction slot for a character if bit 0 is set.
@@ -886,7 +903,7 @@ static u8 *func_801E6F54(s32 charIdx, s32 slot, s32 page) {
  *
  * @param ctx Magic menu context (MagicMenuCtx *).
  */
-void magicMenuUpdate(MagicMenuCtx *ctx) {
+static void magicMenuUpdate(MagicMenuCtx *ctx) {
     u16 *statePtr;
     s32 slot;
     u16 state;
@@ -904,7 +921,7 @@ dispatch:
 
     /* 0x00-0x03: fade the screen in, then the top command row */
     case 0x0:
-        ctx->itemPtr[0] = 0;
+        ctx->itemPtr[0] = NULL;
         *statePtr = 1;
         break;
     case 0x1:
@@ -922,7 +939,7 @@ dispatch:
         *statePtr = 3;
         break;
     case 0x3:
-        ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+        ctx->itemPtr[0] = MAGIC_HELP(D_801EC814[ctx->commandIdx]);
         ctx->commandIdx = func_801F76E0(inputRepeat, ctx->commandMask, ctx->commandIdx);
         if (popcount(func_80036EC0()) >= 2) {
             ctx->drawFlags &= ~MAGIC_DRAW_SUB_CURSOR;
@@ -982,7 +999,7 @@ dispatch:
         ctx->slideOffset = -0xF80;
         func_801E66C0(ctx);
         if (ctx->refreshHelpText != 0) {
-            ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+            ctx->itemPtr[0] = MAGIC_HELP(D_801EC814[ctx->commandIdx]);
         }
         ctx->upperPage = ctx->slotCursor[ctx->charIdx] / 4;
         if (ctx->headerCursorActive != 0) {
@@ -1031,7 +1048,7 @@ dispatch:
         ctx->slideOffset = 0xF80;
         func_801E66C0(ctx);
         if (ctx->refreshHelpText != 0) {
-            ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+            ctx->itemPtr[0] = MAGIC_HELP(D_801EC814[ctx->commandIdx]);
         }
         if (ctx->headerCursorActive != 0) {
             func_801E6A9C(1);
@@ -1448,7 +1465,7 @@ dispatch:
     /* 0x1B-0x20: exchange - pick the other character, with the partner panel slides */
     case 0x1B:
         ctx->drawFlags |= MAGIC_DRAW_LR_ARROWS;
-        ctx->itemPtr[0] = GetMenuText(1, 8, 3, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(3);
         ctx->drawMode = 4;
         ctx->lowerPage = ctx->slotCursor[ctx->partnerCharIdx] / 4;
         func_801E69EC(ctx, 0, ctx->commandIdx);
@@ -1457,7 +1474,7 @@ dispatch:
         *statePtr = 0x1C;
         return;
     case 0x1C:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 3, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(3);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AC4(1);
@@ -1802,7 +1819,7 @@ dispatch:
         ctx->promptCursor = 0;
         /* fallthrough */
     case 0x33:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(7);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AEC(0, ctx->slotCursor[ctx->partnerCharIdx]);
@@ -1851,7 +1868,7 @@ dispatch:
         ctx->promptCursor = 0;
         /* fallthrough */
     case 0x36:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(7);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AEC(0, ctx->slotCursor[ctx->partnerCharIdx]);
@@ -2035,7 +2052,7 @@ dispatch:
         ctx->partnerQty = func_801E5CAC(ctx->partnerCharIdx, ctx->exchangeSpellId);
         /* fallthrough */
     case 0x3D:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(7);
         ctx->drawFlags |= MAGIC_DRAW_QTY_EDITOR;
         func_801E5A28(ctx->charIdx, 0);
         func_801E5A28(ctx->partnerCharIdx, 1);
@@ -2047,7 +2064,7 @@ dispatch:
         *statePtr = 0x3F;
         return;
     case 0x3E:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(7);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         if (!(ctx->drawFlags & MAGIC_DRAW_NO_LOWER_CUR)) {
@@ -2216,7 +2233,7 @@ dispatch:
         /* fallthrough */
     case 0x48:
         ctx->sortCursor = func_801F6768(inputRepeat, ctx->sortOptionCount, ctx->sortCursor);
-        ctx->itemPtr[0] = GetMenuText(1, 8, ctx->sortCursor + 15, 1);
+        ctx->itemPtr[0] = MAGIC_HELP(ctx->sortCursor + 15);
         if (inputNew & PADRdown) {
             sendSpuCommand(2);
             if (func_801E64FC(ctx->charIdx, ctx->sortCursor) == 0) {
@@ -2603,7 +2620,7 @@ dispatch:
         *statePtr = 0x61;
         /* fallthrough */
     case 0x61:
-        ctx->itemPtr[0] = GetMenuText(1, 8, 12, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(12);
         ctx->drawFlags |= MAGIC_DRAW_SUB_CURSOR;
         if (inputNew & PADRdown) {
             sendSpuCommand(2);
@@ -2639,7 +2656,7 @@ dispatch:
         break;
     case 0x62:
         ctx->drawFlags |= MAGIC_DRAW_LR_ARROWS;
-        ctx->itemPtr[0] = GetMenuText(1, 8, 13, 0);
+        ctx->itemPtr[0] = MAGIC_LABEL(13);
         ctx->drawMode = 4;
         ctx->lowerPage = ctx->slotCursor[ctx->partnerCharIdx] >> 2;
         func_801E69EC(ctx, 0, ctx->commandIdx);
@@ -2943,64 +2960,39 @@ static void *func_801EB0F4(MagicMenuCtx *ctx, void *arg1, void *arg2, s32 arg3, 
     return DrawMenuWindow(arg1, arg2, ONE, g_menuTint[MENU_TINT_NORMAL]);
 }
 
-/**
- * @brief Render a list item with name lookup and positioned text.
- *
- * Loads the item pointer from g_menuDisplayCfg+0x20 at offset a2*4, decodes
- * a name string via decodeMessage and renders it via func_801F0FEC.
- * Position is computed from g_menuDisplayCfg fields + the 5th stack arg + 0xA.
- *
- * @param ctx       Render context.
- * @param arg1      Packet cursor.
- * @param index     Item index in the list.
- * @param a3_unused Column index from func_801EFBB4 (unused).
- * @param xExtra    X offset from func_801EFBB4 (5th stack arg).
- * @return Updated packet cursor from func_801F0FEC, or @p arg1 if the item is null.
- */
-void *func_801EB1A0(void *ctx, void *arg1, s32 index, s32 a3_unused, s32 xExtra) {
-    u8 buf[0x80];
-    void *result = arg1;
-    u8 *itemText = ((u8 **)g_menuDisplayCfg.dataPtr)[index];
+static void *func_801EB1A0(void *ot, void *prim, s32 index, s32 unused, s32 xExtra) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    u8 **table = cfg->dataPtr;
+    u8 buf[DIALOG_MSG_BUF_SIZE];
+    u8 *itemText = table[index];
+    void *result = prim;
 
     if (itemText != NULL) {
-        s32 deltaX = xExtra + 0xA;
-        s32 x = g_menuDisplayCfg.windowBackgroundRect.x + deltaX;
-        s32 y = g_menuDisplayCfg.windowBackgroundRect.y + 9;
+        s32 deltaX = xExtra + 10;
+        s32 x = cfg->windowBackgroundRect.x + deltaX;
+        s32 y = cfg->windowBackgroundRect.y + 9;
 
         decodeMessage(itemText, buf, -1);
-        result = func_801F0FEC(ctx, arg1, x, y, buf, 7);
+        result = func_801F0FEC(ot, prim, x, y, buf, DIALOG_COLOR_WHITE);
     }
     return result;
 }
 
-/**
- * @brief Register a list-style menu display callback with header config.
- *
- * Configures the g_menuDisplayCfg menu display config struct with icon type 0x55,
- * dimensions (0x144 x 0x1A), scroll enabled, page mode, and registers
- * func_801EB1A0 as the display callback via func_801EFBB4.
- *
- * @param a0 Context pointer (offset 0x24 used for item list, 0x34/0x44 for counts).
- * @param a1 First parameter for func_801EFBB4.
- * @param a2 Second parameter for func_801EFBB4.
- * @param a3 Y position for menu display.
- * @param arg4 Y2 position for menu display.
- */
-void func_801EB250(u8 *a0, void *a1, void *a2, s32 a3, s32 arg4) {
-    u8 *cfg = (u8 *)&g_menuDisplayCfg;
+static void *func_801EB250(MagicMenuCtx *ctx, void *ot, void *prim, s32 a3, s32 arg4, u8 **unused) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
 
-    *(u8 *)(cfg + 0x10) = 0x55;
-    *(u8 *)(cfg + 0x11) = 0;
-    *(s16 *)(cfg + 0x00) = a3;
-    *(s16 *)(cfg + 0x04) = 0x144;
-    *(s16 *)(cfg + 0x06) = 0x1A;
-    *(u8 *)(cfg + 0x13) = 1;
-    *(u8 *)(cfg + 0x16) = 0;
-    *(u8 *)(cfg + 0x17) = 1;
-    *(s16 *)(cfg + 0x02) = arg4;
-    *(s16 *)(cfg + 0x14) = *(u16 *)(a0 + 0x34) + *(u16 *)(a0 + 0x44);
-    *(s32 *)(cfg + 0x20) = (s32)(a0 + 0x24);
-    func_801EFBB4(a1, a2, func_801EB1A0);
+    cfg->iconType = ICON_HELP;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = a3;
+    cfg->windowBackgroundRect.w = 324;
+    cfg->windowBackgroundRect.h = 26;
+    cfg->columnCount = 1;
+    cfg->pageStart = 0;
+    cfg->pageEnd = 1;
+    cfg->windowBackgroundRect.y = arg4;
+    cfg->scrollOffset = ctx->upperPageSlide + ctx->lowerPageSlide;
+    cfg->dataPtr = ctx->itemPtr;
+    return func_801EFBB4(ot, prim, func_801EB1A0);
 }
 
 static void *func_801EB2D4(void *ot, void *prim, s32 page, s32 row, s32 xOffset) {
@@ -3161,13 +3153,13 @@ static void *func_801EBA68(MagicMenuCtx *ctx, u32 *ot, void *prim, s32 x, s32 y)
     drawX = x + 10;
     drawY = y + 7;
     if (g_gameState.chars[ctx->charIdx].magic[ctx->slotCursor[ctx->charIdx]].magicId == MAGIC_NONE) {
-        text = GetMenuText(1, 8, 10, 0);
+        text = MAGIC_LABEL(10);
     } else {
-        text = GetMenuText(1, 8, 5, 0);
+        text = MAGIC_LABEL(5);
     }
     prim = func_801F0FEC(ot, prim, drawX, drawY, text, color);
     drawY += 13;
-    text = GetMenuText(1, 8, 6, 0);
+    text = MAGIC_LABEL(6);
     prim = func_801F0FEC(ot, prim, drawX, drawY, text, color);
 
     cfg->iconType = ICON_CHOICE;
@@ -3179,7 +3171,33 @@ static void *func_801EBA68(MagicMenuCtx *ctx, u32 *ot, void *prim, s32 x, s32 y)
     return DrawMenuWindow(ot, prim, ONE, g_menuTint[MENU_TINT_NORMAL]);
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EBBE4);
+static void *func_801EBBE4(MagicMenuCtx *ctx, u32 *ot, void *prim, s32 x, s32 y) {
+    MenuDisplayConfig *cfg = &g_menuDisplayCfg;
+    s32 color = DIALOG_COLOR_WHITE;
+    s32 drawX;
+    s32 drawY;
+    u8 *text;
+
+    ot = &ot[PROMPT_PANEL_OT_INDEX];
+    drawX = x + 10;
+    drawY = y + 7;
+    text = MAGIC_LABEL(5);
+    prim = func_801F0FEC(ot, prim, drawX, drawY, text, color);
+    drawY += 13;
+    text = MAGIC_LABEL(10);
+    prim = func_801F0FEC(ot, prim, drawX, drawY, text, color);
+    drawY += 13;
+    text = MAGIC_LABEL(6);
+    prim = func_801F0FEC(ot, prim, drawX, drawY, text, color);
+
+    cfg->iconType = ICON_CHOICE;
+    cfg->iconSubType = 0;
+    cfg->windowBackgroundRect.x = x;
+    cfg->windowBackgroundRect.y = y;
+    cfg->windowBackgroundRect.w = ctx->unk5B;
+    cfg->windowBackgroundRect.h = 51;
+    return DrawMenuWindow(ot, prim, ONE, g_menuTint[MENU_TINT_NORMAL]);
+}
 
 static void *func_801EBD40(MagicMenuCtx *arg0, u32 *arg1, u8 *arg2, s32 arg3, s32 arg4) {
     MenuDisplayConfig *cfg;
@@ -3217,6 +3235,162 @@ static void *func_801EBD40(MagicMenuCtx *arg0, u32 *arg1, u8 *arg2, s32 arg3, s3
     return DrawMenuWindow(arg1, arg2, ONE, g_menuTint[MENU_TINT_NORMAL]);
 }
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EBF08);
+static void *func_801EBF08(MagicMenuCtx *ctx, u32 *ot, void *prim) {
+    void *packet = getDisplayListHead();
+    s32 offset = ctx->targetWindowSlide;
+    MenuDisplayConfig *cfg;
+    s32 x;
+    s32 y;
+    s32 drawX;
+    s32 drawY;
+    s32 slide;
+    s32 center;
+    s32 target;
+    u8 text[512];
 
-INCLUDE_ASM("asm/ovl/menumgc/nonmatchings/menumgc", func_801EC43C);
+    offset = g_menuEasingTable[offset / 64];
+    cfg = &g_menuDisplayCfg;
+    func_801F1AFC();
+    setMenuBrightness(ctx->fadeScale);
+    x = 0;
+    y = 0;
+    drawX = x + 24;
+    drawY = y + 10;
+    packet = func_801EB0F4(ctx, ot, packet, drawX, drawY);
+    drawX = x + 30;
+    drawY = y + 57;
+    prim = func_801EAF50(ctx, ot, prim, drawX, drawY);
+    drawX = x + 30;
+    drawY = y + 29;
+    packet = func_801EB250(ctx, ot, packet, drawX, drawY, ctx->itemPtr);
+    if (ctx->discardPromptOpen) {
+        prim = func_801F6FE4(&ot[PROMPT_PANEL_OT_INDEX], prim, 1, ONE);
+    }
+    switch (ctx->drawMode) {
+    case 0:
+        prim = func_801EB454(ctx, ot, prim, x, y + 4, func_801EB6A4);
+        break;
+    case 3:
+        prim = func_801EB454(ctx, ot, prim, x, y + 4, func_801EB6A4);
+        break;
+    case 4:
+        if (ctx->drawFlags & MAGIC_DRAW_MESSAGE) {
+            formatMessage(MAGIC_LABEL(9), text, 0, 0, 0, 0, D_801ED014);
+            prim = func_801F4168(&ot[PROMPT_PANEL_OT_INDEX], prim, text, 192, 112, ONE, ICON_NONE);
+        }
+        if (ctx->drawFlags & MAGIC_DRAW_YES_NO) {
+            prim = func_801F6FE4(&ot[PROMPT_PANEL_OT_INDEX], prim, 1, ONE);
+        }
+        if (ctx->drawFlags & MAGIC_DRAW_QTY_EDITOR) {
+            drawX = x + 72;
+            drawY = y + 109;
+            prim = func_801EBD40(ctx, ot, prim, drawX, drawY);
+        }
+        if (ctx->drawFlags & MAGIC_DRAW_TWO_CHOICE) {
+            drawX = x;
+            drawY = y + 113;
+            center = 192;
+            drawX -= ctx->unk5B / 2 - center;
+            prim = func_801EBA68(ctx, ot, prim, drawX, drawY);
+        }
+        if (ctx->drawFlags & MAGIC_DRAW_THREE_CHOICE) {
+            drawX = x;
+            drawY = y + 106;
+            center = 192;
+            drawX -= ctx->unk5B / 2 - center;
+            prim = func_801EBBE4(ctx, ot, prim, drawX, drawY);
+        }
+        prim = func_801EB454(ctx, ot, prim, x, y + 4, func_801EB6A4);
+        prim = func_801EB80C(ctx, ot, prim, x, y);
+        if ((ctx->drawFlags & MAGIC_DRAW_LR_ARROWS) && popcount(func_80036EC0()) >= PARTY_SLOT_COUNT) {
+            cfg->windowBackgroundRect.x = 20;
+            cfg->windowBackgroundRect.y = 0;
+            cfg->windowBackgroundRect.w = 344;
+            cfg->windowBackgroundRect.h = 188;
+            prim = func_801F5F60(ot, prim, g_menuTint[MENU_TINT_NORMAL], ARROW_FLAG_01 | ARROW_FLAG_02);
+        }
+        break;
+    case 5:
+        slide = ctx->rearrangeSlide;
+        slide = g_menuEasingTable[slide / 64];
+        if (slide < ONE) {
+            drawX = 200;
+            drawY = 134;
+            drawX += slide * 160 / ONE;
+            cfg->pageStart = ctx->lowerPage;
+            cfg->pageEnd = ctx->lowerPrevPage;
+            cfg->scrollOffset = ctx->lowerPageSlide;
+            cfg->itemId = ctx->partnerCharIdx;
+            cfg->dataPtr = NULL;
+            prim = func_801F739C(ot, prim, drawX, drawY, ctx->charIdx, func_801EB6A4);
+        }
+        prim = func_801EB454(ctx, ot, prim, x, y + 4, func_801EB6A4);
+        break;
+    case 2:
+        drawX = x + 30;
+        drawY = y + 56;
+        if (offset < ONE) {
+            drawX -= offset * 160 / ONE;
+            prim = func_801F6C9C(ot, prim, drawX, drawY, ONE, ctx->targetMask);
+            target = findNthSetBit(ctx->targetMask, ctx->targetCursor);
+            drawX = x + 30;
+            drawY = y + 176;
+            drawX -= offset * 160 / ONE;
+            prim = func_801F6D88(ot, prim, drawX, drawY, target);
+        }
+    case 1:
+        prim = func_801EB454(ctx, ot, prim, x, y + 4, func_801EB2D4);
+        break;
+    }
+    func_801F1B10();
+    storeGpuPacket(packet);
+    return prim;
+}
+
+void func_801EC43C(MenuParentCtx *arg0) {
+    MagicMenuCtx *ctx;
+    s32 i;
+    s32 width;
+    s32 count;
+
+    ctx = func_801F179C(magicMenuUpdate, func_801EBF08);
+    func_801F1D2C(NULL, "magsort.bin", D_801EC830);
+    func_801F1CAC();
+    if (ctx != NULL) {
+        ctx->unk20 = arg0;
+        ctx->charIdx = arg0->charIdx;
+        ctx->itemPtr[0] = NULL;
+        ctx->itemPtr[1] = NULL;
+        ctx->drawMode = 0;
+        ctx->targetMask = func_80036EC0();
+        ctx->targetCount = popcount(ctx->targetMask);
+        ctx->commandIdx = 0;
+        ctx->fadeScale = 0;
+        ctx->targetWindowSlide = ONE;
+        ctx->rearrangeSlide = ONE;
+        ctx->slideOffset = 0;
+        func_801F537C(ctx->charIdx, &D_801EC9F0);
+        func_801E66C0(ctx);
+        for (i = 0; i < CHARACTER_COUNT; i++) {
+            ctx->slotCursor[i] = 0;
+        }
+        ctx->unk5B = getFirstLineWidth(MAGIC_LABEL(5)) < getFirstLineWidth(MAGIC_LABEL(6))
+            ? getFirstLineWidth(MAGIC_LABEL(6))
+            : getFirstLineWidth(MAGIC_LABEL(5));
+        width = ctx->unk5B < getFirstLineWidth(MAGIC_LABEL(10))
+            ? getFirstLineWidth(MAGIC_LABEL(10))
+            : ctx->unk5B;
+        ctx->unk5B = width + 20;
+        ctx->discardPromptOpen = 0;
+        count = 0;
+        while (1) {
+            if (D_801EC820[count] < 0) {
+                break;
+            }
+            count++;
+        }
+        ctx->sortOptionCount = count;
+        func_801F0948(ONE);
+        magicMenuUpdate(ctx);
+    }
+}
