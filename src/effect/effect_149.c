@@ -7,6 +7,20 @@
 #include "effect.h"
 #include "psxsdk/libc.h"
 
+#define D_801DD608_VECTOR_COUNT 2
+
+#define D_801DD5F4_COUNT 4
+
+#define FUNC_801A1034_UNK_LIMIT_20 20
+#define FUNC_801A1034_UNK_COUNT_2 2
+#define FUNC_801A1034_UNK_LIMIT_24 24
+#define FUNC_801A2BAC_UNK_LIMIT_50 50
+#define FUNC_801A2BAC_UNK_LIMIT_16 16
+#define FUNC_801A301C_UNK_LIMIT_16 16
+#define FUNC_801A301C_UNK_LIMIT_51 51
+#define FUNC_801A301C_UNK_COUNT_7 7
+
+
 #define D_801DD614_FLAG_01 0x1
 #define D_801DD614_FLAG_08 0x8
 
@@ -16,13 +30,13 @@
 #define BATTLE_SLOT_COUNT 7
 
 typedef struct {
-    /** 0x00 */ u8 pad0[0xC];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unkC;
     /** 0x0E */ s16 unkE;
     /** 0x10 */ SVECTOR unk10;
     /** 0x18 */ s16 unk18;
     /** 0x1A */ u16 unk1A;
-    /** 0x1C */ u8 pad1C[0x24 - 0x1C];
+    /** 0x1C */ u8 pad1C[8];
 } func_801A1034_arg0;
 
 typedef struct {
@@ -35,13 +49,13 @@ typedef struct {
 
 typedef struct {
     /** 0x00 */ s32 unk0;
-    /** 0x04 */ u8 pad4[0x18 - 0x4];
+    /** 0x04 */ u8 pad4[20];
 } D_801DF424_Struct;
 
 extern BattleSpriteAnim D_801D59FC;
 extern BattleSpriteAnim D_801D5C0C;
 extern BattleSpriteAnim D_801D5E88;
-extern s32 D_801DD5F4;
+extern s32 D_801DD5F4[D_801DD5F4_COUNT];
 extern void *D_801DD608;
 extern D_801DD614_Struct D_801DD614[D_801DD614_COUNT];
 extern D_801DD614_Struct D_801DDF74[D_801DD614_COUNT];
@@ -83,7 +97,7 @@ static s32 func_801A1034(func_801A1034_arg0 *arg0) {
     s16 nextOffset;
 
     prim = func_800B3698(sizeof(BattleSpritePrim));
-    pos = func_800B3698(sizeof(SVECTOR) * 2);
+    pos = func_800B3698(sizeof(SVECTOR) * D_801DD608_VECTOR_COUNT);
     prim->anim = &D_801D5C0C;
     prim->flags = 0;
     pos[0] = arg0->unk10;
@@ -111,13 +125,13 @@ static s32 func_801A1034(func_801A1034_arg0 *arg0) {
             }
         }
     }
-    func_800B36B8(sizeof(SVECTOR) * 2);
+    func_800B36B8(sizeof(SVECTOR) * D_801DD608_VECTOR_COUNT);
     func_800B36B8(sizeof(BattleSpritePrim));
     if (D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200)) {
         return 0;
     }
-    if (arg0->unkC >= 0 && arg0->unkC <= 20) {
-        for (i = 0; i < 2; i++) {
+    if (arg0->unkC >= 0 && arg0->unkC <= FUNC_801A1034_UNK_LIMIT_20) {
+        for (i = 0; i < FUNC_801A1034_UNK_COUNT_2; i++) {
             for (value = 0; value < D_801DD614_COUNT; value++) {
                 if (D_801DD614[value].unk0 == 0) {
                     break;
@@ -139,7 +153,7 @@ static s32 func_801A1034(func_801A1034_arg0 *arg0) {
         }
     }
     arg0->unkC++;
-    if (arg0->unkC < 24 || activeCount != 0) {
+    if (arg0->unkC < FUNC_801A1034_UNK_LIMIT_24 || activeCount != 0) {
         return 0;
     }
     return 2;
@@ -200,7 +214,7 @@ static s32 func_801A2BAC(func_801A1034_arg0 *arg0) {
     if (D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200)) {
         return 0;
     }
-    if (arg0->unkC >= 0 && arg0->unkC <= 50) {
+    if (arg0->unkC >= 0 && arg0->unkC <= FUNC_801A2BAC_UNK_LIMIT_50) {
         baseRadius = D_801DE8D4 * 1025 >> 12;
         count = arg0->unkC / 14 + 5;
         for (i = 0; i < count; i++) {
@@ -230,7 +244,7 @@ static s32 func_801A2BAC(func_801A1034_arg0 *arg0) {
         }
     }
     arg0->unkC++;
-    if (arg0->unkC < 16 || activeCount != 0) {
+    if (arg0->unkC < FUNC_801A2BAC_UNK_LIMIT_16 || activeCount != 0) {
         return 0;
     }
     return 2;
@@ -259,7 +273,7 @@ static s32 func_801A301C(func_801A1034_arg0 *arg0) {
             D_801DD608 = func_800C9E10(prim, D_800FA5E8->ot, 2, D_801DD608);
             if (!(D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200))) {
                 D_801DDF74[i].unk4++;
-                if (D_801DDF74[i].unk4 >= 16) {
+                if (D_801DDF74[i].unk4 >= FUNC_801A301C_UNK_LIMIT_16) {
                     D_801DDF74[i].unk0 = 0;
                 } else {
                     activeCount++;
@@ -277,9 +291,9 @@ static s32 func_801A301C(func_801A1034_arg0 *arg0) {
     if (D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200)) {
         return 0;
     }
-    if (arg0->unkC >= 0 && arg0->unkC <= 51) {
+    if (arg0->unkC >= 0 && arg0->unkC <= FUNC_801A301C_UNK_LIMIT_51) {
         baseRadius = D_801DE8D4 * 1025 >> 12;
-        for (i = 0; i < 7; i++) {
+        for (i = 0; i < FUNC_801A301C_UNK_COUNT_7; i++) {
             for (j = 0; j < D_801DD614_COUNT; j++) {
                 if (D_801DDF74[j].unk0 == 0) {
                     break;
@@ -306,7 +320,7 @@ static s32 func_801A301C(func_801A1034_arg0 *arg0) {
         }
     }
     arg0->unkC++;
-    if (arg0->unkC < 16 || activeCount != 0) {
+    if (arg0->unkC < FUNC_801A301C_UNK_LIMIT_16 || activeCount != 0) {
         return 0;
     }
     return 2;
