@@ -4,9 +4,21 @@
  */
 #include "common.h"
 #include "battle.h"
+#include "battle/bc_object8.h"
 #include "battle/bc_object9.h"
 #include "battle/bc_object15.h"
 #include "psxsdk/libc.h"
+
+#define FUNC_801A1C70_UNK_LIMIT_9 9
+#define FUNC_801A1C70_UNK_COUNT_2 2
+#define FUNC_801A1C70_UNK_LIMIT_4 4
+#define FUNC_801A1F98_UNK_LIMIT_14 14
+#define FUNC_801A1F98_UNK_COUNT_1 1
+#define FUNC_801A1F98_UNK_LIMIT_4 4
+#define FUNC_801A22B0_UNK_LIMIT_14 14
+#define FUNC_801A22B0_UNK_COUNT_1 1
+#define FUNC_801A22B0_UNK_LIMIT_4 4
+
 
 #define D_801D4F80_COUNT 100
 #define D_801D4F80_FLAG_01 0x1
@@ -22,7 +34,7 @@ typedef struct {
 } D_801D4F80_Struct;
 
 typedef struct {
-    /** 0x00 */ u8 pad00[12];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
     /** 0x0E */ u8 pad0E[2];
     /** 0x10 */ SVECTOR unk10;
@@ -91,8 +103,8 @@ static s32 func_801A1C70(func_801A1C70_arg0 *arg0) {
         return 0;
     }
     frame = arg0->unk0C;
-    if (frame < 9) {
-        for (i = 0; i < 2; i++) {
+    if (frame < FUNC_801A1C70_UNK_LIMIT_9) {
+        for (i = 0; i < FUNC_801A1C70_UNK_COUNT_2; i++) {
             for (j = 0; j < D_801D4F80_COUNT; j++) {
                 if (D_801D4F80[j].unk00 == 0) {
                     break;
@@ -112,7 +124,7 @@ static s32 func_801A1C70(func_801A1C70_arg0 *arg0) {
         }
     }
     arg0->unk0C++;
-    if (arg0->unk0C < 4 || active != 0) {
+    if (arg0->unk0C < FUNC_801A1C70_UNK_LIMIT_4 || active != 0) {
         return 0;
     }
     return 2;
@@ -153,8 +165,8 @@ static s32 func_801A1F98(func_801A1C70_arg0 *arg0) {
         return 0;
     }
     frame = arg0->unk0C;
-    if (frame < 14) {
-        for (i = 0; i < 1; i++) {
+    if (frame < FUNC_801A1F98_UNK_LIMIT_14) {
+        for (i = 0; i < FUNC_801A1F98_UNK_COUNT_1; i++) {
             for (j = 0; j < D_801D4F80_COUNT; j++) {
                 if (D_801D4F80[j].unk00 == 0) {
                     break;
@@ -174,7 +186,7 @@ static s32 func_801A1F98(func_801A1C70_arg0 *arg0) {
         }
     }
     arg0->unk0C++;
-    if (arg0->unk0C < 4 || active != 0) {
+    if (arg0->unk0C < FUNC_801A1F98_UNK_LIMIT_4 || active != 0) {
         return 0;
     }
     return 2;
@@ -215,8 +227,8 @@ static s32 func_801A22B0(func_801A1C70_arg0 *arg0) {
         return 0;
     }
     frame = arg0->unk0C;
-    if (frame < 14) {
-        for (i = 0; i < 1; i++) {
+    if (frame < FUNC_801A22B0_UNK_LIMIT_14) {
+        for (i = 0; i < FUNC_801A22B0_UNK_COUNT_1; i++) {
             for (j = 0; j < D_801D4F80_COUNT; j++) {
                 if (D_801D4F80[j].unk00 == 0) {
                     break;
@@ -236,7 +248,7 @@ static s32 func_801A22B0(func_801A1C70_arg0 *arg0) {
         }
     }
     arg0->unk0C++;
-    if (arg0->unk0C < 4 || active != 0) {
+    if (arg0->unk0C < FUNC_801A22B0_UNK_LIMIT_4 || active != 0) {
         return 0;
     }
     return 2;
