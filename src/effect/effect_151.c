@@ -5,12 +5,19 @@
 #include "effect.h"
 #include "psxsdk/libc.h"
 
+#define FUNC_801A2724_UNK_LIMIT_2 2
+#define FUNC_801A2724_UNK_LIMIT_4 4
+#define FUNC_801A2AD0_UNK_LIMIT_2 2
+#define FUNC_801A2AD0_UNK_COUNT_2 2
+#define FUNC_801A2AD0_UNK_LIMIT_4 4
+
+
 #define UNK_801E23B4_COUNT 100
 #define UNK_801E1554_COUNT 32
 #define UNK_801A3314_FLAG 0x2
 
 typedef struct {
-    /** 0x00 */ u8 pad00[12];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
     /** 0x0E */ s16 unk0E;
     /** 0x10 */ SVECTOR unk10;
@@ -97,7 +104,7 @@ static s32 func_801A2724(func_801A2724_arg0 *arg0) {
 
     if (!(D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200))) {
         arg0->unk1C += arg0->unk1E;
-        if (arg0->unk1E > 2) {
+        if (arg0->unk1E > FUNC_801A2724_UNK_LIMIT_2) {
             arg0->unk1E--;
         }
         if (arg0->unk1C < UNK_801E1554_COUNT) {
@@ -120,7 +127,7 @@ static s32 func_801A2724(func_801A2724_arg0 *arg0) {
                 particle->unk08.vz += rand() % 200 - 100;
             }
         }
-        if (++arg0->unk0C >= 4 && !active) {
+        if (++arg0->unk0C >= FUNC_801A2724_UNK_LIMIT_4 && !active) {
             return 2;
         }
     }
@@ -161,12 +168,12 @@ static s32 func_801A2AD0(func_801A2724_arg0 *arg0) {
 
     if (!(D_800EEC5C & (BATTLE_STATE_UNK001 | BATTLE_STATE_UNK200))) {
         arg0->unk1C += arg0->unk1E;
-        if (arg0->unk1E > 2) {
+        if (arg0->unk1E > FUNC_801A2AD0_UNK_LIMIT_2) {
             arg0->unk1E--;
         }
         if (arg0->unk1C < UNK_801E1554_COUNT) {
             for (i = arg0->unk1C; i >= arg0->unk1C - arg0->unk1E; i--) {
-                for (k = 0; k < 2; k++) {
+                for (k = 0; k < FUNC_801A2AD0_UNK_COUNT_2; k++) {
                     for (j = 0; j < UNK_801E23B4_COUNT; j++) {
                         if (!D_801E1A54[j].unk00) {
                             break;
@@ -186,7 +193,7 @@ static s32 func_801A2AD0(func_801A2724_arg0 *arg0) {
                 }
             }
         }
-        if (++arg0->unk0C >= 4 && !active) {
+        if (++arg0->unk0C >= FUNC_801A2AD0_UNK_LIMIT_4 && !active) {
             return 2;
         }
     }
