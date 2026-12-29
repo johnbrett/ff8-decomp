@@ -17,29 +17,30 @@
 #include "ui/window.h"
 #include "kernel.h"
 
+#define FUNC_801E7690_UNK_COLUMN_COUNT 2
+
 #define FIELD_D20_FLAG_8000 0x8000
 #define D_801E954C_FLAG_01 0x01
 #define D_801E954C_FLAG_10 0x10
 #define D_801E954C_FLAG_20 0x20
 #define FIELD_D20_FLAG_0001 0x0001
-#define PERSISTENT_STATUS_FLAG_80 0x80
 #define DIALOG_COLOR_0 0
 #define RENZOKUKEN_FINISHER_COUNT 4
 #define SHOT_COUNT 8
-#define ANGELO_TRICK_COUNT 8
-#define ANGELO_BAR_WIDTH 64
-#define ANGELO_BAR_COLOR 0x402C2CFF
-#define PORTRAIT_15 15
 
 typedef struct {
     /** 0x00 */ u8 pad00[46];
     /** 0x2E */ u16 unk2E[4];
     /** 0x36 */ u8 unk36;
-    /** 0x37 */ u8 pad37[2];
+    /** 0x37 */ u8 unk37[2];
     /** 0x39 */ u8 unk39;
     /** 0x3A */ s8 unk3A;
     /** 0x3B */ s8 unk3B;
 } func_801E62A8_arg0;
+
+typedef void *(*func_801E8990_fn)(func_801E62A8_arg0 *, void *, void *, s32, s32, s32);
+extern func_801E8990_fn D_801E961C[];
+void *func_801E750C(void *ot, void *prim, s32 x, s32 y, s32 unused, s32 charId);
 
 typedef struct {
     /** 0x00 */ u16 unk0;
@@ -48,15 +49,6 @@ typedef struct {
     /** 0x06 */ u16 unk6;
     /** 0x08 */ u16 unk8;
 } func_801E8A08_entry;
-
-typedef struct {
-    /** 0x00 */ u32 tag;
-    /** 0x04 */ u32 color;
-    /** 0x08 */ s16 x0;
-    /** 0x0A */ s16 y0;
-    /** 0x0C */ s16 x1;
-    /** 0x0E */ s16 y1;
-} func_801E81B8_line;
 
 extern MItemEntry D_801E9648[];
 extern u8 D_801EA284[];
@@ -89,7 +81,7 @@ static s32 func_801E5800(s32 a0) {
  * @param index Status entry index.
  * @return Type byte.
  */
-s32 func_801E582C(s32 index) {
+u8 func_801E582C(s32 index) {
     MenustsStatusEntry *entry = D_801E9964;
     entry += index;
     return entry->type;
@@ -232,7 +224,7 @@ static void *func_801E709C(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4)
     s32 i = 0;
     s32 digitBase = g_numberFormat.digits[0];
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
-    u8 *suffix = func_801F6AFC(20);
+    u8 *suffix = GetMenuLabel(20);
     s32 drawn = 0;
 
     while (1) {
@@ -311,7 +303,7 @@ s32 func_801E72D8(s32 displayList, s32 ot, s32 x, s32 y, s32 mode) {
     s32 yPos;
 
     cfgPtr = &g_menuDisplayCfg;
-    bgBuf = func_801F6AFC(0x14);
+    bgBuf = GetMenuLabel(0x14);
     drawn = i;
     statusFlags = func_801E7278(&D_801E9EE4);
     strBuf2 = &strBuf[2];
@@ -391,8 +383,8 @@ void *func_801E7690(func_801E62A8_arg0 *ctx, void *ot, void *prim, s32 x, s32 y,
     }
     for (i = 0; i < RENZOKUKEN_FINISHER_COUNT; i++) {
         if (learned & (1 << i)) {
-            textX = x + 24 + (count % 2) * 160;
-            textY = y + 43 + (count / 2) * 16;
+            textX = x + 24 + (count % FUNC_801E7690_UNK_COLUMN_COUNT) * 160;
+            textY = y + 43 + (count / FUNC_801E7690_UNK_COLUMN_COUNT) * 16;
             text = getRenzokukenFinisherName(i);
             prim = func_801F0FEC(ot, prim, textX, textY, text, color);
             count++;
@@ -466,7 +458,7 @@ void *func_801E7690(func_801E62A8_arg0 *ctx, void *ot, void *prim, s32 x, s32 y,
     return prim;
 }
 
-void *func_801E7B20(void *unused, void *ot, void *prim, s32 x, s32 y, s32 unused2) {
+void *func_801E7B20(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 unused2) {
     MenuDisplayConfig *cfg = &g_menuDisplayCfg;
     s32 color = DIALOG_COLOR_WHITE;
     s32 count = 0;
@@ -530,185 +522,36 @@ static void *func_801E811C(void *arg0, void *arg1, s32 arg2, s32 arg3) {
     return arg1;
 }
 
-void *func_801E81B8(func_801E62A8_arg0 *ctx, void *ot, func_801E81B8_line *prim, s32 x, s32 y, s32 unused) {
-    u8 text[128];
-    MenuDisplayConfig *cfg;
-    s32 color;
-    s32 count;
-    s32 menuTint;
-    u32 known;
-    u32 completed;
-    s32 textX;
-    s32 textY;
-    s32 total;
-    s32 width;
-    s32 last;
-    u8 *name;
-    s32 i;
-
-    if (D_801E9EE4.persistentStatus & PERSISTENT_STATUS_FLAG_80) {
-        return func_801E811C(ot, prim, x, y);
-    }
-    x += 24;
-    y += 97;
-    cfg = &g_menuDisplayCfg;
-    color = DIALOG_COLOR_WHITE;
-    menuTint = g_menuTint[MENU_TINT_NORMAL];
-    textX = x + 16;
-    textY = y + 12;
-    prim = DrawPortraitNormalTint(ot, prim, PORTRAIT_15, textX, textY);
-    name = g_gameState.angeloName;
-    textY = y + 66;
-    prim = func_801F0FEC(ot, prim, textX, textY, name, color);
-    count = 0;
-    known = g_gameState.mainData.limitBreaks.angeloKnown;
-    completed = g_gameState.mainData.limitBreaks.angeloCompleted;
-    for (i = 0; i < ANGELO_TRICK_COUNT; i++) {
-        if ((known | completed) & (1 << i)) {
-            color = (completed & (1 << i)) ? DIALOG_COLOR_WHITE : DIALOG_COLOR_GRAY;
-            if (func_801F79F8(SEALED_LIMIT_BREAK)) {
-                color = DIALOG_COLOR_GRAY;
-            }
-            if (g_gameState.mainData.partyLockFlag & PARTY_LOCK_FLAG_10) {
-                color = DIALOG_COLOR_0;
-            }
-            textX = x + 112;
-            textY = y + 9 + count * 13;
-            name = func_801E5848(i);
-            decodeMessage(name, text, -1);
-            prim = func_801F0FEC(ot, prim, textX, textY, text, color);
-            if (i == ctx->unk3A) {
-                prim = drawIcon(ot, prim, ICON_BIG_ARROW_RIGHT, x + 100, textY - 1, g_menuTint[MENU_TINT_NORMAL]);
-            }
-            textX = x + 262;
-            textY = y + 15 + count * 13;
-            width = g_gameState.mainData.limitBreaks.angeloPoints[i];
-            total = func_801E582C(i);
-            width = total - width;
-            width = width * ANGELO_BAR_WIDTH / total;
-            if (g_gameState.mainData.limitBreaks.angeloPoints[i] != 0) {
-                width = CLAMP(width, 0, ANGELO_BAR_WIDTH - 1);
-            } else {
-                width = CLAMP(width, 0, ANGELO_BAR_WIDTH);
-            }
-            if (completed & (1 << i)) {
-                width = ANGELO_BAR_WIDTH;
-            }
-            if (width != 0) {
-                last = width - 1;
-                setLineF2(prim);
-                prim->color = ANGELO_BAR_COLOR;
-                setXY2(prim, textX, textY, textX + last, textY);
-                addPrimFast(ot, prim);
-                prim++;
-                setLineF2(prim);
-                prim->color = ANGELO_BAR_COLOR;
-                setXY2(prim, textX, textY + 1, textX + last, textY + 1);
-                addPrimFast(ot, prim);
-                prim++;
-            }
-            textX = x + 254;
-            textY = y + 13 + count * 13;
-            prim = func_801F4D70(ot, prim, textX, textY, ANGELO_BAR_WIDTH, menuTint);
-            count++;
-        }
-    }
-    cfg->iconType = ICON_SPECIAL;
-    cfg->windowBackgroundRect.w = 336;
-    cfg->iconSubType = 0;
-    cfg->windowBackgroundRect.x = x;
-    cfg->windowBackgroundRect.y = y;
-    cfg->windowBackgroundRect.h = 119;
-    return prim;
-}
+INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E81B8);
 
 INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E8598);
 
 INCLUDE_ASM("asm/ovl/menusts/nonmatchings/menusts", func_801E86F0);
 
-/**
- * @brief Status menu render wrapper with stat type 6.
- * @param a0 Unused parameter
- * @param a1 First render parameter
- * @param a2 Second render parameter
- * @param a3 Third render parameter
- * @param arg5 Fourth render parameter
- * @param arg6 Fifth render parameter
- */
-void func_801E8850(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6) {
-    func_801E750C(a1, a2, a3, arg5, arg6, 6);
+void *func_801E8850(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 arg6) {
+    return func_801E750C(ot, prim, x, y, arg6, CHAR_SEIFER);
 }
 
-/**
- * @brief Status menu render wrapper with stat type 7.
- * @param a0 Unused parameter
- * @param a1 First render parameter
- * @param a2 Second render parameter
- * @param a3 Third render parameter
- * @param arg5 Fourth render parameter
- * @param arg6 Fifth render parameter
- */
-void func_801E8890(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6) {
-    func_801E750C(a1, a2, a3, arg5, arg6, 7);
+void *func_801E8890(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 arg6) {
+    return func_801E750C(ot, prim, x, y, arg6, CHAR_EDEA);
 }
 
-/**
- * @brief Status menu render wrapper with stat type 8.
- * @param a0 Unused parameter
- * @param a1 First render parameter
- * @param a2 Second render parameter
- * @param a3 Third render parameter
- * @param arg5 Fourth render parameter
- * @param arg6 Fifth render parameter
- */
-void func_801E88D0(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6) {
-    func_801E750C(a1, a2, a3, arg5, arg6, 8);
+void *func_801E88D0(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 arg6) {
+    return func_801E750C(ot, prim, x, y, arg6, CHAR_LAGUNA);
 }
 
-/**
- * @brief Status menu render wrapper with stat type 9.
- * @param a0 Unused parameter
- * @param a1 First render parameter
- * @param a2 Second render parameter
- * @param a3 Third render parameter
- * @param arg5 Fourth render parameter
- * @param arg6 Fifth render parameter
- */
-void func_801E8910(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6) {
-    func_801E750C(a1, a2, a3, arg5, arg6, 9);
+void *func_801E8910(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 arg6) {
+    return func_801E750C(ot, prim, x, y, arg6, CHAR_KIROS);
 }
 
-/**
- * @brief Status menu render wrapper with stat type 0xA.
- * @param a0 Unused parameter
- * @param a1 First render parameter
- * @param a2 Second render parameter
- * @param a3 Third render parameter
- * @param arg5 Fourth render parameter
- * @param arg6 Fifth render parameter
- */
-void func_801E8950(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6) {
-    func_801E750C(a1, a2, a3, arg5, arg6, 0xA);
+void *func_801E8950(func_801E62A8_arg0 *unused, void *ot, void *prim, s32 x, s32 y, s32 arg6) {
+    return func_801E750C(ot, prim, x, y, arg6, CHAR_WARD);
 }
 
-/**
- * @brief Dispatch a status rendering operation through a function table.
- *
- * Looks up a function pointer from D_801E961C[a1], calls it with
- * (a0, a2, a3, stackArg1, stackArg2), then passes the result and
- * other parameters to DrawMenuWindow for GPU display.
- *
- * @param a0 Status entry data pointer
- * @param a1 Function table index
- * @param a2 Parameter passed as a1 to table function, then as a0 to DrawMenuWindow
- * @param a3 Parameter passed as a2 to table function
- * @param stackArg1 Passed as a3 to table function, then as stack arg to DrawMenuWindow
- * @param stackArg2 Passed as stack arg to table function, then as a2 to DrawMenuWindow
- */
-void func_801E8990(s32 a0, s32 a1, s32 a2, s32 a3, s32 arg5, s32 arg6, s32 arg7) {
-    s32 (*fn)(s32, s32, s32, s32, s32, s32) = (void *)D_801E961C[a1];
-    s32 result = fn(a0, a2, a3, arg5, arg6, arg7);
-    DrawMenuWindow(a2, result, arg7, g_menuTint[MENU_TINT_NORMAL]);
+void *func_801E8990(func_801E62A8_arg0 *ctx, s32 arg1, void *ot, void *prim, s32 arg4, s32 arg5, s32 arg6) {
+    func_801E8990_fn fn = D_801E961C[arg1];
+    void *result = fn(ctx, ot, prim, arg4, arg5, arg6);
+    return DrawMenuWindow(ot, result, arg6, g_menuTint[MENU_TINT_NORMAL]);
 }
 
 static void *func_801E8A08(void *arg0, void *arg1, s32 arg2, s32 arg3, u8 *arg4) {
@@ -737,7 +580,7 @@ static void *func_801E8A08(void *arg0, void *arg1, s32 arg2, s32 arg3, u8 *arg4)
         }
         arg1 = drawNumber(arg0, arg1, xy, value, g_menuTint[MENU_TINT_NORMAL], clut);
         if (entry->unk2 & D_801E954C_FLAG_01) {
-            arg1 = func_8002C56C(arg0, arg1, x, y + 2, func_801F6AFC(20), clut);
+            arg1 = func_8002C56C(arg0, arg1, x, y + 2, GetMenuLabel(20), clut);
         }
         entry++;
     }
