@@ -4,14 +4,24 @@
  */
 #include "common.h"
 #include "battle.h"
+#include "battle/bc_object8.h"
 #include "battle/bc_object9.h"
 #include "battle/bc_object15.h"
 #include "psxsdk/libc.h"
 
+#define FUNC_801A1160_UNK_LIMIT_17 17
+#define FUNC_801A1160_UNK_COUNT_2 2
+#define FUNC_801A1160_UNK_LIMIT_4 4
+#define FUNC_801A1720_UNK_LIMIT_17 17
+#define FUNC_801A1720_UNK_COUNT_2 2
+#define FUNC_801A1720_UNK_LIMIT_4 4
+
+#define D_801CE5C8_COUNT 8
+
 #define PARTICLE_COUNT 100
 
 typedef struct {
-    /** 0x00 */ u8 pad00[12];
+    /** 0x00 */ u8 unk00[12];
     /** 0x0C */ s16 unk0C;
     /** 0x0E */ s16 unk0E;
     /** 0x10 */ SVECTOR unk10;
@@ -30,7 +40,7 @@ static s32 func_801A1160(func_801A1160_arg0 *arg0);
 static s32 func_801A1720(func_801A1160_arg0 *arg0);
 
 extern BattleSpriteAnim D_801CB060;
-extern SVECTOR D_801CE5C8[8];
+extern SVECTOR D_801CE5C8[D_801CE5C8_COUNT];
 extern s32 D_801CE610;
 extern void *D_801CF45C;
 extern D_801CF468_entry D_801CF468[PARTICLE_COUNT];
@@ -95,7 +105,7 @@ static s32 func_801A1160(func_801A1160_arg0 *arg0) {
         return 0;
     }
     frame = arg0->unk0C;
-    if (frame < 17) {
+    if (frame < FUNC_801A1160_UNK_LIMIT_17) {
         ApplyMatrixSV(&D_800EF2D0[D_801CE610].mtx, &D_801CE5C8[arg0->unk18], &start);
         end = D_801CE5C8[arg0->unk18 + 1];
         end.vx += end.vx / 32 * arg0->unk0C;
@@ -112,7 +122,7 @@ static s32 func_801A1160(func_801A1160_arg0 *arg0) {
         direction.vz = end.vz - start.vz;
         VectorNormal(&direction, &direction);
 
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < FUNC_801A1160_UNK_COUNT_2; i++) {
             for (j = 0; j < PARTICLE_COUNT; j++) {
                 if (!D_801CF468[j].unk00) {
                     break;
@@ -132,7 +142,7 @@ static s32 func_801A1160(func_801A1160_arg0 *arg0) {
             particle->unk10.vz = (speed * direction.vz >> 12) + (rand() % 40 - 20);
         }
     }
-    if (++arg0->unk0C < 4 || active) {
+    if (++arg0->unk0C < FUNC_801A1160_UNK_LIMIT_4 || active) {
         return 0;
     }
     return 2;
@@ -185,7 +195,7 @@ static s32 func_801A1720(func_801A1160_arg0 *arg0) {
         return 0;
     }
     frame = arg0->unk0C;
-    if (frame < 17) {
+    if (frame < FUNC_801A1720_UNK_LIMIT_17) {
         ApplyMatrixSV(&D_800EF2D0[D_801CE610].mtx, &D_801CE5C8[arg0->unk18], &start);
         ApplyMatrixSV(&D_800EF2D0[D_801CE610].mtx, &D_801CE5C8[arg0->unk18 + 1], &end);
         start.vx += arg0->unk10.vx;
@@ -199,7 +209,7 @@ static s32 func_801A1720(func_801A1160_arg0 *arg0) {
         direction.vz = end.vz - start.vz;
         VectorNormal(&direction, &direction);
 
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < FUNC_801A1720_UNK_COUNT_2; i++) {
             for (j = 0; j < PARTICLE_COUNT; j++) {
                 if (!D_801CFDC8[j].unk00) {
                     break;
@@ -219,7 +229,7 @@ static s32 func_801A1720(func_801A1160_arg0 *arg0) {
             particle->unk10.vz = (speed * direction.vz >> 12) + (rand() % 80 - 40);
         }
     }
-    if (++arg0->unk0C < 4 || active) {
+    if (++arg0->unk0C < FUNC_801A1720_UNK_LIMIT_4 || active) {
         return 0;
     }
     return 2;
