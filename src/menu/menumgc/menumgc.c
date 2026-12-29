@@ -904,7 +904,7 @@ dispatch:
 
     /* 0x00-0x03: fade the screen in, then the top command row */
     case 0x0:
-        ctx->itemPtr = 0;
+        ctx->itemPtr[0] = 0;
         *statePtr = 1;
         break;
     case 0x1:
@@ -922,7 +922,7 @@ dispatch:
         *statePtr = 3;
         break;
     case 0x3:
-        ctx->itemPtr = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+        ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
         ctx->commandIdx = func_801F76E0(inputRepeat, ctx->commandMask, ctx->commandIdx);
         if (popcount(func_80036EC0()) >= 2) {
             ctx->drawFlags &= ~MAGIC_DRAW_SUB_CURSOR;
@@ -982,7 +982,7 @@ dispatch:
         ctx->slideOffset = -0xF80;
         func_801E66C0(ctx);
         if (ctx->refreshHelpText != 0) {
-            ctx->itemPtr = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+            ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
         }
         ctx->upperPage = ctx->slotCursor[ctx->charIdx] / 4;
         if (ctx->headerCursorActive != 0) {
@@ -1031,7 +1031,7 @@ dispatch:
         ctx->slideOffset = 0xF80;
         func_801E66C0(ctx);
         if (ctx->refreshHelpText != 0) {
-            ctx->itemPtr = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
+            ctx->itemPtr[0] = GetMenuText(1, 8, D_801EC814[ctx->commandIdx], 1);
         }
         if (ctx->headerCursorActive != 0) {
             func_801E6A9C(1);
@@ -1179,7 +1179,7 @@ dispatch:
         }
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(1, slot);
-        ctx->itemPtr = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
+        ctx->itemPtr[0] = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
         if (inputNew & PADRup) {
             sendSpuCommand(3);
             *statePtr = 2;
@@ -1227,8 +1227,8 @@ dispatch:
         if (ctx->upperPage < 0) {
             ctx->upperPage = 7;
         }
-        ctx->itemPtr2 = ctx->itemPtr;
-        ctx->itemPtr = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
+        ctx->itemPtr[1] = ctx->itemPtr[0];
+        ctx->itemPtr[0] = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
         ctx->upperPageSlide = -0xE67;
         *statePtr = 0xF;
         break;
@@ -1257,8 +1257,8 @@ dispatch:
         if (ctx->upperPage >= 8) {
             ctx->upperPage = 0;
         }
-        ctx->itemPtr2 = ctx->itemPtr;
-        ctx->itemPtr = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
+        ctx->itemPtr[1] = ctx->itemPtr[0];
+        ctx->itemPtr[0] = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
         ctx->upperPageSlide = 0xE67;
         *statePtr = 0x11;
         return;
@@ -1413,7 +1413,7 @@ dispatch:
         }
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(1, slot);
-        ctx->itemPtr = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
+        ctx->itemPtr[0] = func_801E6F54(ctx->charIdx, ctx->slotCursor[ctx->charIdx], ctx->upperPage);
         if (inputNew & PADRup) {
             sendSpuCommand(3);
             *statePtr = 0x41;
@@ -1448,7 +1448,7 @@ dispatch:
     /* 0x1B-0x20: exchange - pick the other character, with the partner panel slides */
     case 0x1B:
         ctx->drawFlags |= MAGIC_DRAW_LR_ARROWS;
-        ctx->itemPtr = GetMenuText(1, 8, 3, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 3, 0);
         ctx->drawMode = 4;
         ctx->lowerPage = ctx->slotCursor[ctx->partnerCharIdx] / 4;
         func_801E69EC(ctx, 0, ctx->commandIdx);
@@ -1457,7 +1457,7 @@ dispatch:
         *statePtr = 0x1C;
         return;
     case 0x1C:
-        ctx->itemPtr = GetMenuText(1, 8, 3, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 3, 0);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AC4(1);
@@ -1596,7 +1596,7 @@ dispatch:
         rowBase = slot / 4 * 4;
         slot = rowBase + func_801F6768(inputRepeat, 4, slot % 4);
         ctx->slotCursor[ctx->partnerCharIdx] = slot;
-        ctx->itemPtr = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
+        ctx->itemPtr[0] = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
         if (inputRepeat & PADLleft) {
             *statePtr = 0x2D;
             return;
@@ -1719,8 +1719,8 @@ dispatch:
         ctx->lowerPage = page;
         slot = page * 4 + row;
         ctx->slotCursor[ctx->partnerCharIdx] = slot;
-        ctx->itemPtr2 = ctx->itemPtr;
-        ctx->itemPtr = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
+        ctx->itemPtr[1] = ctx->itemPtr[0];
+        ctx->itemPtr[0] = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
         ctx->lowerPageSlide = -0xE67;
         *statePtr = 0x2E;
         return;
@@ -1762,8 +1762,8 @@ dispatch:
         ctx->lowerPage = page;
         slot = page * 4 + row;
         ctx->slotCursor[ctx->partnerCharIdx] = slot;
-        ctx->itemPtr2 = ctx->itemPtr;
-        ctx->itemPtr = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
+        ctx->itemPtr[1] = ctx->itemPtr[0];
+        ctx->itemPtr[0] = func_801E6F54(ctx->partnerCharIdx, ctx->slotCursor[ctx->partnerCharIdx], ctx->lowerPage);
         ctx->lowerPageSlide = 0xE67;
         *statePtr = 0x30;
         return;
@@ -1802,7 +1802,7 @@ dispatch:
         ctx->promptCursor = 0;
         /* fallthrough */
     case 0x33:
-        ctx->itemPtr = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AEC(0, ctx->slotCursor[ctx->partnerCharIdx]);
@@ -1851,7 +1851,7 @@ dispatch:
         ctx->promptCursor = 0;
         /* fallthrough */
     case 0x36:
-        ctx->itemPtr = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         func_801E6AEC(0, ctx->slotCursor[ctx->partnerCharIdx]);
@@ -2035,7 +2035,7 @@ dispatch:
         ctx->partnerQty = func_801E5CAC(ctx->partnerCharIdx, ctx->exchangeSpellId);
         /* fallthrough */
     case 0x3D:
-        ctx->itemPtr = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
         ctx->drawFlags |= MAGIC_DRAW_QTY_EDITOR;
         func_801E5A28(ctx->charIdx, 0);
         func_801E5A28(ctx->partnerCharIdx, 1);
@@ -2047,7 +2047,7 @@ dispatch:
         *statePtr = 0x3F;
         return;
     case 0x3E:
-        ctx->itemPtr = GetMenuText(1, 8, 7, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 7, 0);
         func_801E69EC(ctx, 0, ctx->commandIdx);
         func_801E6B3C(0, ctx->slotCursor[ctx->charIdx]);
         if (!(ctx->drawFlags & MAGIC_DRAW_NO_LOWER_CUR)) {
@@ -2216,7 +2216,7 @@ dispatch:
         /* fallthrough */
     case 0x48:
         ctx->sortCursor = func_801F6768(inputRepeat, ctx->sortOptionCount, ctx->sortCursor);
-        ctx->itemPtr = GetMenuText(1, 8, ctx->sortCursor + 15, 1);
+        ctx->itemPtr[0] = GetMenuText(1, 8, ctx->sortCursor + 15, 1);
         if (inputNew & PADRdown) {
             sendSpuCommand(2);
             if (func_801E64FC(ctx->charIdx, ctx->sortCursor) == 0) {
@@ -2250,7 +2250,7 @@ dispatch:
         ctx->drawMode = 5;
         ctx->upperSlot = ctx->slotCursor[ctx->charIdx];
         ctx->lowerSlot = ctx->upperSlot;
-        ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
+        ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
         ctx->rearrangeSlide = 0x1000;
         ctx->upperPageSlide = 0;
         ctx->lowerPageSlide = 0;
@@ -2272,7 +2272,7 @@ dispatch:
     case 0x4D:
         ctx->upperSlot = 0;
         ctx->lowerSlot = 0;
-        ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
+        ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
         ctx->upperPage = ctx->upperSlot / 4;
         ctx->lowerPage = ctx->lowerSlot / 4;
         *statePtr = 0x4E;
@@ -2327,7 +2327,7 @@ dispatch:
                 goto dispatch;
             }
         }
-        ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
+        ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
         if (inputNew & PADRup) {
             sendSpuCommand(3);
             *statePtr = 0x5B;
@@ -2364,7 +2364,7 @@ dispatch:
             s32 slot;
 
             sendSpuCommand(1);
-            ctx->itemPtr2 = ctx->itemPtr;
+            ctx->itemPtr[1] = ctx->itemPtr[0];
             ctx->upperPrevPage = ctx->upperPage;
             page = ctx->upperSlot / 4;
             slot = ctx->upperSlot % 4;
@@ -2375,7 +2375,7 @@ dispatch:
             ctx->upperSlot = page * 4 + slot;
             ctx->upperPage = page;
             ctx->upperPageSlide = -0xE67;
-            ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
+            ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
             *statePtr = 0x51;
         }
         /* fallthrough */
@@ -2401,7 +2401,7 @@ dispatch:
             s32 slot;
 
             sendSpuCommand(1);
-            ctx->itemPtr2 = ctx->itemPtr;
+            ctx->itemPtr[1] = ctx->itemPtr[0];
             ctx->upperPrevPage = ctx->upperPage;
             page = ctx->upperSlot / 4;
             slot = ctx->upperSlot % 4;
@@ -2412,7 +2412,7 @@ dispatch:
             ctx->upperSlot = page * 4 + slot;
             ctx->upperPage = page;
             ctx->upperPageSlide = 0xE67;
-            ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
+            ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->upperSlot));
             *statePtr = 0x53;
         }
         /* fallthrough */
@@ -2460,7 +2460,7 @@ dispatch:
                 *statePtr = 0x58;
                 return;
             }
-            ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
+            ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
             if (inputNew & PADRup) {
                 sendSpuCommand(3);
                 *statePtr = 0x4E;
@@ -2482,7 +2482,7 @@ dispatch:
         s32 slot;
 
         sendSpuCommand(1);
-        ctx->itemPtr2 = ctx->itemPtr;
+        ctx->itemPtr[1] = ctx->itemPtr[0];
         ctx->lowerPrevPage = ctx->lowerPage;
         page = ctx->lowerSlot / 4;
         slot = ctx->lowerSlot % 4;
@@ -2493,7 +2493,7 @@ dispatch:
         ctx->lowerSlot = page * 4 + slot;
         ctx->lowerPage = page;
         ctx->lowerPageSlide = -0xE67;
-        ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
+        ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
         *statePtr = 0x57;
         /* fallthrough */
     }
@@ -2519,7 +2519,7 @@ dispatch:
         s32 slot;
 
         sendSpuCommand(1);
-        ctx->itemPtr2 = ctx->itemPtr;
+        ctx->itemPtr[1] = ctx->itemPtr[0];
         ctx->lowerPrevPage = ctx->lowerPage;
         page = ctx->lowerSlot / 4;
         slot = ctx->lowerSlot % 4;
@@ -2530,7 +2530,7 @@ dispatch:
         ctx->lowerSlot = page * 4 + slot;
         ctx->lowerPage = page;
         ctx->lowerPageSlide = 0xE67;
-        ctx->itemPtr = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
+        ctx->itemPtr[0] = getSpellDesc(func_801E6648(ctx->charIdx, ctx->lowerSlot));
         *statePtr = 0x59;
         /* fallthrough */
     }
@@ -2603,7 +2603,7 @@ dispatch:
         *statePtr = 0x61;
         /* fallthrough */
     case 0x61:
-        ctx->itemPtr = GetMenuText(1, 8, 12, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 12, 0);
         ctx->drawFlags |= MAGIC_DRAW_SUB_CURSOR;
         if (inputNew & PADRdown) {
             sendSpuCommand(2);
@@ -2639,7 +2639,7 @@ dispatch:
         break;
     case 0x62:
         ctx->drawFlags |= MAGIC_DRAW_LR_ARROWS;
-        ctx->itemPtr = GetMenuText(1, 8, 13, 0);
+        ctx->itemPtr[0] = GetMenuText(1, 8, 13, 0);
         ctx->drawMode = 4;
         ctx->lowerPage = ctx->slotCursor[ctx->partnerCharIdx] >> 2;
         func_801E69EC(ctx, 0, ctx->commandIdx);
