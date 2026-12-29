@@ -119,7 +119,7 @@ typedef struct {
 BattleSpriteAnim *func_800C94B8(s32 index);
 
 /** @brief Load the GTE matrices a prim at @p pos is emitted through. */
-void func_800C96E4(SVECTOR *pos, s32 scale, s16 angle);
+void func_800C96E4(void *pos, s32 scale, s16 angle);
 
 /**
  * @brief Draw one frame of a sprite animation into @p ot.
